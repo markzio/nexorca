@@ -27,6 +27,7 @@ import {
 import { antigravityTokenFileForSlot, resolveActiveAntigravitySlot } from './native-credential-slot'
 import { publishStrandedAgyLoginFromSlots } from './agy-stranded-login'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
+import { loadWindowsSecurityAsync } from '../../shared/secure-storage/windows-security-addon'
 
 /** `locked`: the keyring can't be read without unlocking it, or Orca can't tell, so asking agy
  *  could prompt. `keyring-tool-missing`: Linux Secret Service is unlocked, `secret-tool` is absent,
@@ -157,6 +158,12 @@ export async function agyCredentialPresence(
       : 'absent'
   }
   if (process.platform === 'win32') {
+    const security = await loadWindowsSecurityAsync()
+    if ('error' in security) {
+      // Slim Windows builds without @orca/windows-security let agy read its own Windows credential store cleanly.
+      await tokenFile()
+      return 'present'
+    }
     const found = await hasAntigravityWindowsCredential(
       windowsCredentialTargetForSlot(slot).target
     ).then(

@@ -13,11 +13,11 @@ const WITHHELD_COMMAND_LINE_IMAGE = 'lsass.exe'
 // #25582: never select lsass's CommandLine; its row comes from a query without it.
 const POWERSHELL_PROCESS_QUERY =
   '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; & { ' +
-  'Get-CimInstance -ClassName Win32_Process -Property CommandLine,Name,ParentProcessId,ProcessId ' +
+  'Get-CimInstance -ClassName Win32_Process -Property CommandLine,Name,ParentProcessId,ProcessId,CreationDate ' +
   `-Filter "Name <> '${WITHHELD_COMMAND_LINE_IMAGE}'"; ` +
-  'Get-CimInstance -ClassName Win32_Process -Property Name,ParentProcessId,ProcessId ' +
+  'Get-CimInstance -ClassName Win32_Process -Property Name,ParentProcessId,ProcessId,CreationDate ' +
   `-Filter "Name = '${WITHHELD_COMMAND_LINE_IMAGE}'" } | ` +
-  'Select-Object CommandLine,Name,ParentProcessId,ProcessId | ' +
+  'Select-Object CommandLine,Name,ParentProcessId,ProcessId,CreationDate | ' +
   'ConvertTo-Json -Compress'
 
 type CimProcessRow = {
@@ -25,6 +25,7 @@ type CimProcessRow = {
   Name?: unknown
   ParentProcessId?: unknown
   ProcessId?: unknown
+  CreationDate?: unknown
 }
 
 function fieldAsString(value: unknown): string {
@@ -39,6 +40,26 @@ function fieldAsNumber(value: unknown): number {
     return value
   }
   return typeof value === 'string' ? Number.parseInt(value, 10) : Number.NaN
+}
+
+export function parseWindowsCreationDateMs(value: unknown): number | undefined {
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+    return Math.round(value)
+  }
+  if (typeof value !== 'string') {
+    return undefined
+  }
+  const trimmed = value.trim()
+  if (!trimmed) {
+    return undefined
+  }
+  const dotNetMatch = /^\/Date\((\d+)(?:[+-]\d{4})?\)\/$/.exec(trimmed)
+  if (dotNetMatch) {
+    const ms = Number(dotNetMatch[1])
+    return Number.isSafeInteger(ms) && ms > 0 ? ms : undefined
+  }
+  const parsed = Date.parse(trimmed)
+  return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : undefined
 }
 
 export function parseWindowsCimProcessRows(stdout: string): WindowsProcessRow[] | null {
@@ -64,9 +85,63 @@ export function parseWindowsCimProcessRows(stdout: string): WindowsProcessRow[] 
       return []
     }
     const name = fieldAsString(row.Name)
+    const creationTimeMs = parseWindowsCreationDateMs(row.CreationDate)
     // Omit unused working sets to limit an already expensive scan.
-    return [{ pid, ppid, name, command: fieldAsString(row.CommandLine) || name }]
+    return [
+      {
+        pid,
+        ppid,
+        name,
+        command: fieldAsString(row.CommandLine) || name,
+        ...(creationTimeMs !== undefined ? { creationTimeMs } : {})
+      }
+    ]
   })
+}
+
+const WINDOWS_START_TIME_TIMEOUT_MS = 5_000
+const WINDOWS_START_TIME_MAX_OUTPUT_BYTES = 64 * 1024
+
+/** Lightweight PowerShell StartTime fallback when @vscode/windows-process-tree is absent. */
+export async function readWindowsProcessStartTimesWithPowerShell(
+  pids: readonly number[]
+): Promise<Map<number, number | null>> {
+  const validPids = [
+    ...new Set(pids.filter((pid) => Number.isSafeInteger(pid) && pid > 0 && pid <= 0xffffffff))
+  ]
+  const observed = new Map<number, number | null>(pids.map((pid) => [pid, null]))
+  if (validPids.length === 0) {
+    return observed
+  }
+  const command =
+    '[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; ' +
+    `Get-Process -Id ${validPids.join(',')} -ErrorAction SilentlyContinue | ` +
+    `ForEach-Object { try { '{0} {1}' -f $_.Id, ([DateTimeOffset]$_.StartTime.ToUniversalTime()).ToUnixTimeMilliseconds() } catch {} }`
+  try {
+    const result = await runProcess({
+      program: windowsPowerShellPath(),
+      args: ['-NoProfile', '-NonInteractive', '-Command', command],
+      timeoutMs: WINDOWS_START_TIME_TIMEOUT_MS,
+      maxOutputBytes: WINDOWS_START_TIME_MAX_OUTPUT_BYTES
+    })
+    if (result.timedOut || result.code !== 0) {
+      return observed
+    }
+    for (const line of result.stdout.split(/\r?\n/)) {
+      const match = /^\s*(\d+)\s+(\d+)\s*$/.exec(line)
+      if (!match) {
+        continue
+      }
+      const pid = Number(match[1])
+      const ms = Number(match[2])
+      if (Number.isSafeInteger(pid) && Number.isSafeInteger(ms) && ms > 0 && observed.has(pid)) {
+        observed.set(pid, ms)
+      }
+    }
+  } catch {
+    // Missing start time stays null (indeterminate), never false proof of process exit.
+  }
+  return observed
 }
 
 /** Reject failures: an empty table would falsely prove process trees dead. */

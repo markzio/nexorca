@@ -1,23 +1,86 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- Created with Inkscape (http://www.inkscape.org/) -->
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <clipPath id="tileClip">
+      <rect x="0" y="0" width="1024" height="1024" rx="228"/>
+    </clipPath>
+    <linearGradient id="bgBase" x1="143.36" y1="0" x2="880.64" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#131622"/>
+      <stop offset="55%" stop-color="#0B0D14"/>
+      <stop offset="100%" stop-color="#06070B"/>
+    </linearGradient>
+    <radialGradient id="auraBlue" cx="28%" cy="24%" r="55%">
+      <stop offset="0%" stop-color="#4285F4" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#4285F4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="auraCoral" cx="76%" cy="76%" r="52%">
+      <stop offset="0%" stop-color="#EA4335" stop-opacity="0.16"/>
+      <stop offset="55%" stop-color="#FBBC04" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#EA4335" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="topSheen" cx="50%" cy="0%" r="75%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rimStroke" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#93C5FD" stop-opacity="0.30"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#FCA5A5" stop-opacity="0.22"/>
+    </linearGradient>
 
-<svg
-   version="1.1"
-   id="svg1"
-   width="318.60233"
-   height="202.66667"
-   viewBox="0 0 318.60232 202.66667"
-   xmlns="http://www.w3.org/2000/svg"
-   xmlns:svg="http://www.w3.org/2000/svg">
-  <defs
-     id="defs1" />
-  <g
-     id="g1"
-     style="display:inline"
-     transform="translate(-6.6666669,-70.666669)">
-    <path
-       style="display:inline;fill:#ffffff"
-       d="m 177.81311,248.33334 c 23.82304,-41.29793 40.54045,-66.84626 49.51207,-75.66667 6.81685,-6.70196 10.07373,-8.7374 20.07265,-12.54475 34.57822,-13.16655 61.04674,-26.78733 72.37222,-37.24295 9.62924,-8.88966 9.34286,-9.01142 -23.43671,-9.964 -35.71756,-1.03796 -43.72989,0.42119 -62.17546,11.323 -16.72118,9.88265 -34.20103,30.11225 -42.74704,49.47157 -2.57353,5.82985 -14.81294,44.3056 -27.96399,87.90747 -2.86036,9.48343 -3.02466,11.71633 -0.86213,11.71633 0.44382,0 7.29659,-11.25 15.22839,-25 z m -65.14644,-8.32267 C 120,239.3326 130.5,237.50979 136,235.95998 c 5.5,-1.5498 12.25,-3.13783 15,-3.52895 2.75,-0.39111 5,-0.95485 5,-1.25275 0,-0.29789 2.15135,-7.58487 4.78078,-16.19328 8.49209,-27.80201 12.21334,-40.41629 21.13747,-71.65166 4.81891,-16.86667 11.23502,-39.185 14.25802,-49.596301 5.12803,-17.66103 5.74763,-23.07037 2.64253,-23.07037 -1.84887,0 -4.07048,6.908293 -16.72243,52.000001 -21.78975,77.65896 -20.80806,74.74393 -26.84794,79.72251 -7.5925,6.25838 -25.03916,14.82524 -36.10856,17.73044 -17.0947,4.48656 -33.410599,3.86724 -53.116765,-2.01622 -18.569242,-5.54403 -23.142662,-5.80284 -33.639754,-1.9037 -5.875424,2.18242 -9.864152,5.04363 -16.716684,11.99127 -4.95,5.0187 -9.0000001,10.02884 -9.0000001,11.13364 0,1.75174 5.9276921,2.00299 46.3333351,1.96383 25.483334,-0.0247 52.333338,-0.59969 59.666668,-1.27777 z M 252.69513,104.63708 c 12.18267,-3.48651 15.77304,-7.895503 9.63821,-11.835773 -10.19296,-6.546726 -36.19849,-1.77301 -41.19436,7.561863 -1.2556,2.3461 -0.98698,3.2037 1.68353,5.375 2.69471,2.19098 4.59991,2.47691 12.53928,1.88189 5.14899,-0.3859 12.94899,-1.72824 17.33334,-2.98298 z"
-       id="path1" />
+    <!-- Gemini 4-Color Luminous Sweep -->
+    <linearGradient id="backChevronGrad" x1="208" y1="336" x2="456" y2="688" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4285F4"/>
+      <stop offset="55%" stop-color="#24C1E0"/>
+      <stop offset="100%" stop-color="#34A853"/>
+    </linearGradient>
+    <linearGradient id="mainChevronGrad" x1="360" y1="256" x2="686" y2="768" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4285F4"/>
+      <stop offset="34%" stop-color="#29C7AC"/>
+      <stop offset="68%" stop-color="#FBBC04"/>
+      <stop offset="100%" stop-color="#EA4335"/>
+    </linearGradient>
+    <linearGradient id="blockGrad" x1="682" y1="656" x2="816" y2="768" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBBC04"/>
+      <stop offset="100%" stop-color="#EA4335"/>
+    </linearGradient>
+
+    <filter id="macShadow" x="-12%" y="-10%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="26" stdDeviation="28" flood-color="#020617" flood-opacity="0.52"/>
+    </filter>
+    
+    <filter id="selfGlow" x="-26%" y="-26%" width="152%" height="152%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="22" result="blur"/>
+      <feComponentTransfer in="blur" result="softGlow">
+        <feFuncA type="linear" slope="0.34"/>
+      </feComponentTransfer>
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#020617" flood-opacity="0.46" result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="softGlow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g >
+    <rect x="0" y="0" width="1024" height="1024" rx="228" fill="url(#bgBase)"/>
+    <g clip-path="url(#tileClip)">
+      <rect x="0" y="0" width="1024" height="1024" fill="url(#auraBlue)"/>
+      <rect x="0" y="0" width="1024" height="1024" fill="url(#auraCoral)"/>
+      <ellipse cx="512" cy="20.48" rx="593.92" ry="256" fill="url(#topSheen)"/>
+    </g>
+    <rect x="5" y="5" width="1014" height="1014" rx="223" fill="none" stroke="url(#rimStroke)" stroke-width="5"/>
+  </g>
+
+  <g transform="translate(512 506) scale(1.03) translate(-512 -512)">
+    <!-- Back parallel agent stream chevron -->
+    <path d="M 208 336 L 308 336 L 446 512 L 308 688 L 208 688 L 346 512 Z" fill="url(#backChevronGrad)" opacity="0.72"/>
+
+    <!-- Primary hero chevron + terminal execution block -->
+    <g filter="url(#selfGlow)">
+      <path d="M 372 256 L 492 256 L 686 512 L 492 768 L 372 768 L 566 512 Z" fill="url(#mainChevronGrad)"/>
+      <rect x="682" y="656" width="134" height="112" rx="24" fill="url(#blockGrad)"/>
+    </g>
   </g>
 </svg>

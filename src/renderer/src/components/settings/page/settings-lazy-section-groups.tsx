@@ -36,6 +36,7 @@ const SETUP_WORKFLOW_SECTIONS = new Set([
   'setup-guide',
   'general',
   'integrations',
+  'nexhub',
   'mobile',
   'automations',
   'artifacts',
@@ -93,6 +94,7 @@ const LazySetupWorkflowGroup = lazyWithPreload(() =>
           {m.renderGeneralSettingsSection(context, t)}
           {m.renderWorkspaceCleanupSettingsSection(context, t)}
           {m.renderIntegrationsSettingsSection(context, t)}
+          {m.renderNexHubSettingsSection(context, t)}
           {m.renderMobileSettingsSection(context, t)}
           {m.renderAutomationsSettingsSection(context, t)}
           {m.renderArtifactsSettingsSection(context, t)}

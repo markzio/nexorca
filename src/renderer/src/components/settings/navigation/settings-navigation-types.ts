@@ -21,6 +21,7 @@ const SETTINGS_NAV_TARGETS = [
   'general',
   'workspace-cleanup',
   'integrations',
+  'nexhub',
   'accounts',
   'browser',
   'git',

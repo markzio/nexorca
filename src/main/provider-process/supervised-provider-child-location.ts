@@ -2,10 +2,11 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-h
 import type { AgentSessionExecutionLocation } from '../../shared/agent-session/lifecycle/agent-session-record'
 import { isWindowsProcessStartTimeAvailable } from '../windows/windows-process-table'
 
-/** Local non-WSL only; Windows additionally needs process start-time proof. */
+/** Local non-WSL only; Windows uses native creation-time proof or the built-in PowerShell StartTime fallback. */
 export function supportsSupervisedProviderChildLocation(
   location: AgentSessionExecutionLocation,
-  hasWindowsProcessStartTimeProof: () => boolean = isWindowsProcessStartTimeAvailable
+  hasWindowsProcessStartTimeProof: () => boolean = () =>
+    isWindowsProcessStartTimeAvailable() || process.platform === 'win32'
 ): boolean {
   return (
     location.executionHostId === LOCAL_EXECUTION_HOST_ID &&

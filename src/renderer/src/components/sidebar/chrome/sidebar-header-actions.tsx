@@ -1,16 +1,9 @@
 import React, { useCallback, useRef, useState } from 'react'
-import { FolderPlus, Plus } from 'lucide-react'
+import { FolderPlus } from 'lucide-react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { formatOptionalPrimaryShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { useTranslate } from '@/i18n/use-translate'
-import { openWorkspaceCreationComposerWithTourHandoff } from '../../contextual-tours/workspace-creation-tour-handoff'
-import {
-  openProjectWindowCreateComposer,
-  openWorkspaceWindowCreateComposer
-} from '@/lib/workspace/creation/project-window-create-target'
 import type { AddRepoDialogEntryRequest } from '../project-admission/dialog/add-repo-dialog-types'
 import { AddProjectMenu } from '../project-admission/menu/AddProjectMenu'
 import SidebarWorkspaceOptionsMenu from '../worktree-list/controls/SidebarWorkspaceOptionsMenu'
@@ -58,55 +51,6 @@ function AddProjectButton({
   )
 }
 
-function NewWorkspaceButton({
-  preserveWorkspaceBoardOpen,
-  projectScoped = false,
-  windowScoped = false
-}: {
-  preserveWorkspaceBoardOpen: boolean
-  projectScoped?: boolean
-  windowScoped?: boolean
-}): React.JSX.Element {
-  const t = useTranslate()
-  const keybindings = useAppStoreKey('keybindings')
-  // Show the primary create shortcut so aliases do not crowd the tooltip.
-  const shortcutLabel = formatOptionalPrimaryShortcutLabel('workspace.create', keybindings)
-  const label = t('auto.components.sidebar.SidebarHeader.92154beb7e', 'New workspace')
-
-  const handleCreateWorkspace = useCallback(() => {
-    if (projectScoped && openProjectWindowCreateComposer('sidebar')) {
-      return
-    }
-    if (windowScoped && openWorkspaceWindowCreateComposer('sidebar')) {
-      return
-    }
-    openWorkspaceCreationComposerWithTourHandoff()
-  }, [projectScoped, windowScoped])
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          type="button"
-          className="text-muted-foreground"
-          aria-label={label}
-          data-workspace-board-preserve-open={preserveWorkspaceBoardOpen ? '' : undefined}
-          data-contextual-tour-target="workspace-create-control"
-          onClick={handleCreateWorkspace}
-        >
-          <Plus className="size-3.5" strokeWidth={2.25} />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent side="bottom" sideOffset={6}>
-        {label}
-        {shortcutLabel ? <span className="ml-1.5 text-background/60">{shortcutLabel}</span> : null}
-      </TooltipContent>
-    </Tooltip>
-  )
-}
-
 export function SidebarHeaderActions({
   onWorkspaceBoardMenuOpenChange,
   agentsViewActive = false,
@@ -129,15 +73,12 @@ export function SidebarHeaderActions({
   const hideAddProject = projectScoped || windowScoped
   const openMenusRef = useRef({ options: false, addProject: false })
   const [optionsOpen, setOptionsOpen] = useState(false)
-  const [addProjectOpen, setAddProjectOpen] = useState(false)
   const keptHintOpen = useAppStoreKey('worktreeCardsIntroKeptHintOpen')
   const updateMenuOpen = useCallback(
     (menu: 'options' | 'addProject', open: boolean) => {
       openMenusRef.current[menu] = open
       if (menu === 'options') {
         setOptionsOpen(open)
-      } else {
-        setAddProjectOpen(open)
       }
       onWorkspaceBoardMenuOpenChange(
         openMenusRef.current.options || openMenusRef.current.addProject
@@ -173,13 +114,7 @@ export function SidebarHeaderActions({
         <>
           {/* The activity view lists agents, not projects. */}
           {hideAddProject || agentsViewActive ? null : (
-            <div
-              className={cn(
-                'flex shrink-0 items-center',
-                SIDEBAR_HEADER_REVEAL_ON_HOVER_CLASS,
-                addProjectOpen && 'can-hover:opacity-100'
-              )}
-            >
+            <div className="flex shrink-0 items-center">
               <AddProjectButton
                 preserveWorkspaceBoardOpen
                 onMenuOpenChange={(open) => updateMenuOpen('addProject', open)}
@@ -187,11 +122,6 @@ export function SidebarHeaderActions({
             </div>
           )}
           {activityBell}
-          <NewWorkspaceButton
-            preserveWorkspaceBoardOpen
-            projectScoped={projectScoped}
-            windowScoped={windowScoped}
-          />
         </>
       )}
     </div>

@@ -41,12 +41,17 @@ export function getAntigravityWindowsHome(env: NodeJS.ProcessEnv): string {
   return home
 }
 
-async function security() {
+async function trySecurity() {
   const loaded = await loadWindowsSecurityAsync()
-  if ('error' in loaded) {
+  return 'error' in loaded ? null : loaded.addon
+}
+
+async function security() {
+  const addon = await trySecurity()
+  if (!addon) {
     throw new Error('The Antigravity Windows credential store is unavailable.')
   }
-  return loaded.addon
+  return addon
 }
 
 class NativeCredentialReadFailure extends Error {
@@ -56,7 +61,8 @@ class NativeCredentialReadFailure extends Error {
 }
 
 async function readNativeBytes(target: string): Promise<Uint8Array | null> {
-  return readNativeBytesWith(await security(), target)
+  const addon = await trySecurity()
+  return addon ? readNativeBytesWith(addon, target) : null
 }
 
 /** Whether Credential Manager holds agy's login; loads the addon without blocking, never prompts. */
@@ -183,10 +189,12 @@ export function createAntigravityWindowsCredentialBackend(
     addon?: Pick<WindowsSecurityAddon, 'readGenericCredential'>,
     fileHost = isFileHost(process.env)
   ) {
-    if (fileHost) {
-      return { current: await files[slot].read(), file: true }
+    const resolvedAddon = fileHost ? null : (addon ?? (await trySecurity()))
+    if (!resolvedAddon) {
+      const current = await files[slot].read()
+      return { current, file: fileHost || current !== null }
     }
-    const native = readNativeEffective(addon ?? (await security()), slot)
+    const native = readNativeEffective(resolvedAddon, slot)
     if (native.ok) {
       return { current: native.current, file: false }
     }

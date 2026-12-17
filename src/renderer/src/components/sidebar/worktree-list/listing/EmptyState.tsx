@@ -1,11 +1,8 @@
 import React, { useMemo } from 'react'
-import { CircleX, Plus } from 'lucide-react'
+import { CircleX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import {
-  findProjectWindowRepo,
-  openProjectWindowCreateComposer
-} from '@/lib/workspace/creation/project-window-create-target'
+import { findProjectWindowRepo } from '@/lib/workspace/creation/project-window-create-target'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { everyUserProjectHidden } from '../../../../../../shared/project/catalog/hidden-projects'
 import type { ProjectWindowScope } from '../../../../../../shared/sidebar-list/project-window-scope'
@@ -77,18 +74,6 @@ export function SidebarWorktreeListEmptyState({
             >
               <CircleX className="size-3.5" />
               {t('auto.components.sidebar.WorktreeList.370c6a55dd', 'Clear Filters')}
-            </Button>
-          ) : projectScope ? (
-            <Button
-              variant="secondary"
-              size="xs"
-              onClick={() => {
-                openProjectWindowCreateComposer('sidebar')
-              }}
-              className="gap-1.5 border border-border/80 text-[11px]"
-            >
-              <Plus className="size-3.5" />
-              {t('auto.components.sidebar.SidebarHeader.92154beb7e', 'New workspace')}
             </Button>
           ) : null}
         </div>

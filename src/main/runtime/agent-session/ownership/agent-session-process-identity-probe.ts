@@ -14,6 +14,7 @@ import {
   isWindowsProcessStartTimeAvailable,
   readWindowsProcessIdentityTableFresh
 } from '../../../windows/windows-process-table'
+import { readWindowsProcessStartTimesWithPowerShell } from '../../../windows/windows-process-table-cim-scan'
 
 // Allow scheduler/clock granularity differences in process start times.
 export const PROCESS_START_TIME_TOLERANCE_MS = 2_000
@@ -109,9 +110,9 @@ async function readDarwinProcessStartTimesMs(
 }
 
 async function readWindowsProcessStartTimeMs(pid: number): Promise<number | null> {
-  // Without creation-time capability, a full native scan would only return null.
   if (!isWindowsProcessStartTimeAvailable()) {
-    return null
+    const fallback = await readWindowsProcessStartTimesWithPowerShell([pid])
+    return fallback.get(pid) ?? null
   }
   try {
     // Identity-only reads avoid per-process command-line OpenProcess calls.
@@ -128,8 +129,11 @@ async function readWindowsProcessStartTimesMs(
   pids: readonly number[]
 ): Promise<Map<number, number | null>> {
   const observed = new Map<number, number | null>(pids.map((pid) => [pid, null]))
-  if (pids.length === 0 || !isWindowsProcessStartTimeAvailable()) {
+  if (pids.length === 0) {
     return observed
+  }
+  if (!isWindowsProcessStartTimeAvailable()) {
+    return readWindowsProcessStartTimesWithPowerShell(pids)
   }
   try {
     const table = await readWindowsProcessIdentityTableFresh()

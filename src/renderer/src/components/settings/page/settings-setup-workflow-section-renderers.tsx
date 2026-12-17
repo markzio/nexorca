@@ -6,6 +6,7 @@ import { AutomationsSettingsPane } from '../automations/AutomationsSettingsPane'
 import { getGeneralSubPageTitle } from '../general/general-sub-pages'
 import { GeneralPane } from '../general/GeneralPane'
 import { IntegrationsHostBadge, IntegrationsPane } from '../integrations/IntegrationsPane'
+import { NexHubSettingsPane } from '../nexhub/NexHubSettingsPane'
 import { MobileSettingsPane } from '../mobile/MobileSettingsPane'
 import { OrcaAccountSettingsPane } from '../accounts/orca/OrcaAccountSettingsPane'
 import { ServerOrcaAccountPane } from '../accounts/orca/ServerOrcaAccountPane'
@@ -152,6 +153,26 @@ export function renderIntegrationsSettingsSection(
       ) : null}
     </SettingsSection>
   )
+}
+
+export function renderNexHubSettingsSection(
+  context: SettingsRenderContext,
+  t: Translate = translate
+): React.JSX.Element | null {
+  const { model, navigation, view } = context
+  return model.showDesktopOnlySettings ? (
+    <SettingsSection
+      id="nexhub"
+      title={t('settings.nexhub.navTitle', 'NexHub')}
+      description={t(
+        'settings.nexhub.navDescription',
+        'Connect NexHub to distribute skills, rules, agents, MCP servers, and sync sessions.'
+      )}
+      searchEntries={navigation.getSectionSearchEntries('nexhub')}
+    >
+      {view.isSectionMounted('nexhub') ? <NexHubSettingsPane /> : null}
+    </SettingsSection>
+  ) : null
 }
 
 export function renderMobileSettingsSection(

@@ -994,6 +994,9 @@
           "showMore_one": "Show {{count}} more line",
           "showMore_other": "Show {{count}} more lines"
         },
+        "SidebarHeader": {
+          "92154beb7e": "New workspace"
+        },
         "SidebarRepositoryFilterSection": {
           "selectedProjects_one": "{{count}} project",
           "selectedProjects_other": "{{count}} projects"
@@ -1017,6 +1020,7 @@
           "livePorts_other": "{{count}} live ports"
         },
         "WorktreeList": {
+          "bb85cd86ba": "Create workspace for {{value0}}",
           "childCount_one": "{{count}} child",
           "childCount_other": "{{count}} children",
           "groupProjectsRemained_one": "{{remaining}} of {{count}} contained project remained after deleting the group.",
@@ -3407,6 +3411,7 @@
     "services": "Services",
     "toggleFullScreen": "Toggle Full Screen",
     "unhide": "Show All",
+    "windowTitleFormat": "{{title}} — Orca",
     "zoom": "Zoom"
   },
   "newWorkspace": {
@@ -3735,6 +3740,17 @@
         "tooLong": "Proxy URL is too long.",
         "unsupportedProtocol": "Use an http, https, socks, socks4, or socks5 proxy URL."
       }
+    },
+    "nexhub": {
+      "assetsDescription": "Install skills and distribute official rules, subagents, and MCP servers to local AI clients.",
+      "assetsTitle": "Skills, rules, agents & MCP distribution",
+      "bulkDeployDescription": "Sync official NexHub assets across your selected local AI tools.",
+      "bulkDeployLabel": "Bulk distribute",
+      "deployAll": "Distribute All",
+      "deployRulesAgentsMcp": "Distribute Rules / Agents / MCP",
+      "skillsCatalogLabel": "Skills catalog",
+      "targetsDescription": "Comma-separated list (e.g. claude,codex,cursor,opencode,antigravity). Leave empty for auto-detected.",
+      "targetsLabel": "Target clients"
     },
     "project": {
       "header": {

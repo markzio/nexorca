@@ -4,6 +4,7 @@ import { getAgentsPaneSearchEntries } from '@/components/settings/agents/agents-
 import { getComputerUsePaneSearchEntries } from '@/components/settings/computer-use/computer-use-search'
 import { getGeneralPaneSearchEntries } from '@/components/settings/general/general-search'
 import { getIntegrationsPaneSearchEntries } from '@/components/settings/integrations/integrations-search'
+import { getNexHubSettingsSearchEntries } from '@/components/settings/nexhub/nexhub-settings-search'
 import { getLinearAgentSkillPaneSearchEntries } from '@/components/settings/skills/linear/linear-agent-skill-search'
 import { getMcpServersPaneSearchEntries } from '@/components/settings/mcp-servers/mcp-servers-search'
 import { getMobileSettingsPaneSearchEntries } from '@/components/settings/mobile/mobile-settings-search'
@@ -21,6 +22,7 @@ import {
   Bot,
   BrushCleaning,
   CircleUserRound,
+  Cloud,
   Mic,
   MousePointerClick,
   Network,
@@ -240,6 +242,21 @@ export function buildSetupSettingsSections(
       searchEntries: getIntegrationsPaneSearchEntries(),
       group: 'setup'
     },
+    ...(showDesktopOnlySettings
+      ? [
+          {
+            id: 'nexhub',
+            title: t('settings.nexhub.navTitle', 'NexHub'),
+            description: t(
+              'settings.nexhub.navDescription',
+              'Connect NexHub to distribute skills, rules, agents, MCP servers, and sync sessions.'
+            ),
+            icon: Cloud,
+            searchEntries: getNexHubSettingsSearchEntries(t),
+            group: 'setup'
+          }
+        ]
+      : []),
     ...(showDesktopOnlySettings
       ? [
           {
