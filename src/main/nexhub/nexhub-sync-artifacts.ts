@@ -20,7 +20,7 @@ export async function syncProjectArtifacts(input: {
   readonly fetchFn: typeof fetch
   readonly serverUrl: string
   readonly token: string
-  readonly projects: readonly { readonly path: string }[]
+  readonly projects: readonly { readonly path: string; readonly slug?: string }[]
   readonly cutoffMs: number | null
   readonly dryRun: boolean
   readonly syncState: Record<string, SyncStateEntry>
@@ -36,7 +36,7 @@ export async function syncProjectArtifacts(input: {
   let stateDirty = false
 
   for (const project of input.projects) {
-    const slug = await resolveProjectSlug(project.path)
+    const slug = project.slug?.trim() || (await resolveProjectSlug(project.path))
     const artifacts = await collectWorkspaceArtifacts(project.path, slug)
     for (const artifact of artifacts) {
       if (input.cutoffMs !== null && artifact.mtimeMs < input.cutoffMs) {

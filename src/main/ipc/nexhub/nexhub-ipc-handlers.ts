@@ -3,7 +3,10 @@ import type {
   NexHubInstallSkillInput,
   NexHubRemoveSkillInput,
   NexHubSyncOptions,
+  RegisterNexHubProjectInput,
   SaveNexHubConfigInput,
+  SaveNexHubModelServiceInput,
+  SaveNexHubSshConnectionInput,
   UpdateNexHubSettingsInput
 } from '../../../shared/nexhub/nexhub-types'
 import { getNexHubService } from '../../nexhub/nexhub-service'
@@ -74,5 +77,73 @@ export function registerNexHubIpcHandlers(ipc: IpcHandleRegistrar): void {
   ipc.handle('nexhub:autoSyncLog', (event, lines?: number) => {
     assertTrusted(event.sender, 'nexhub:autoSyncLog')
     return service.autoSyncLog(lines)
+  })
+  ipc.handle('nexhub:sendHeartbeat', (event) => {
+    assertTrusted(event.sender, 'nexhub:sendHeartbeat')
+    return service.sendHeartbeat()
+  })
+  ipc.handle('nexhub:selfCheck', (event) => {
+    assertTrusted(event.sender, 'nexhub:selfCheck')
+    return service.selfCheck()
+  })
+  ipc.handle('nexhub:history', (event, limit?: number) => {
+    assertTrusted(event.sender, 'nexhub:history')
+    return service.history(limit)
+  })
+  ipc.handle('nexhub:localRecords', (event) => {
+    assertTrusted(event.sender, 'nexhub:localRecords')
+    return service.localRecords()
+  })
+  ipc.handle('nexhub:registeredProjects', (event) => {
+    assertTrusted(event.sender, 'nexhub:registeredProjects')
+    return service.registeredProjects()
+  })
+  ipc.handle('nexhub:registerProject', (event, input: RegisterNexHubProjectInput) => {
+    assertTrusted(event.sender, 'nexhub:registerProject')
+    return service.registerProject(input)
+  })
+  ipc.handle('nexhub:unregisterProject', (event, projectPath: string) => {
+    assertTrusted(event.sender, 'nexhub:unregisterProject')
+    return service.unregisterProject(projectPath)
+  })
+  ipc.handle('nexhub:modelGet', (event) => {
+    assertTrusted(event.sender, 'nexhub:modelGet')
+    return service.modelGet()
+  })
+  ipc.handle('nexhub:modelSave', (event, input: SaveNexHubModelServiceInput) => {
+    assertTrusted(event.sender, 'nexhub:modelSave')
+    return service.modelSave(input)
+  })
+  ipc.handle('nexhub:modelClear', (event) => {
+    assertTrusted(event.sender, 'nexhub:modelClear')
+    return service.modelClear()
+  })
+  ipc.handle('nexhub:modelTest', (event) => {
+    assertTrusted(event.sender, 'nexhub:modelTest')
+    return service.modelTest()
+  })
+  ipc.handle('nexhub:sshList', (event) => {
+    assertTrusted(event.sender, 'nexhub:sshList')
+    return service.sshList()
+  })
+  ipc.handle('nexhub:sshSave', (event, input: SaveNexHubSshConnectionInput) => {
+    assertTrusted(event.sender, 'nexhub:sshSave')
+    return service.sshSave(input)
+  })
+  ipc.handle('nexhub:sshDelete', (event, id: string) => {
+    assertTrusted(event.sender, 'nexhub:sshDelete')
+    return service.sshDelete(id)
+  })
+  ipc.handle('nexhub:sshSetDefault', (event, id: string) => {
+    assertTrusted(event.sender, 'nexhub:sshSetDefault')
+    return service.sshSetDefault(id)
+  })
+  ipc.handle('nexhub:sshTest', (event, id: string) => {
+    assertTrusted(event.sender, 'nexhub:sshTest')
+    return service.sshTest(id)
+  })
+  ipc.handle('nexhub:sshSyncMcp', (event) => {
+    assertTrusted(event.sender, 'nexhub:sshSyncMcp')
+    return service.sshSyncMcp()
   })
 }

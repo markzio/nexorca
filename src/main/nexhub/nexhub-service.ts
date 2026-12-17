@@ -1,85 +1,26 @@
-import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import type {
-  NexHubMcpServerConfig,
-  NexHubMcpVariable,
+  NexHubExecutionStatus,
   NexHubPreloadApi,
   NexHubStatus
 } from '../../shared/nexhub/nexhub-types'
 import { scanAiVaultSessions } from '../ai-vault/session-scanner'
-import { botToolsPath } from '../bots/bot-tools-path'
-import { mcpHostListFolder } from '../mcp-servers/mcp-host-list-folder'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import { mainProcessState } from '../startup/main-process-state'
 import { NexHubCatalog } from './nexhub-catalog'
 import { NexHubConfigStore } from './nexhub-config-store'
+import { NexHubHeartbeatService } from './nexhub-heartbeat'
+import { NexHubExecutionHistory } from './nexhub-history'
+import { NexHubModelService } from './nexhub-model-service'
+import { readOrcaHostMcpServers } from './nexhub-orca-mcp'
+import { NexHubProjectRegistry } from './nexhub-project-registry'
+import { createNexHubWorkbenchApi } from './nexhub-service-workbench'
 import { NexHubSkills } from './nexhub-skills'
+import { NexHubSshService } from './nexhub-ssh-service'
 import { NexHubSync, type SyncProjectDescriptor } from './nexhub-sync'
 import { detectAvailableTargets, NEXHUB_TARGET_DEFINITIONS } from './nexhub-targets'
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function toVars(obj: unknown): NexHubMcpVariable[] {
-  if (!isRecord(obj)) {
-    return []
-  }
-  const out: NexHubMcpVariable[] = []
-  for (const [name, value] of Object.entries(obj)) {
-    if (typeof value === 'string') {
-      out.push({ name, value })
-    }
-  }
-  return out
-}
-
-async function readOrcaHostMcpServers(): Promise<Record<string, NexHubMcpServerConfig>> {
-  try {
-    const raw = await readFile(botToolsPath(mcpHostListFolder()), 'utf8')
-    const parsed: unknown = JSON.parse(raw)
-    if (!isRecord(parsed) || !Array.isArray(parsed.servers)) {
-      return {}
-    }
-    const result: Record<string, NexHubMcpServerConfig> = {}
-    for (const entry of parsed.servers) {
-      if (!isRecord(entry)) {
-        continue
-      }
-      const name = typeof entry.name === 'string' && entry.name.trim() ? entry.name.trim() : null
-      if (!name) {
-        continue
-      }
-      const enabled = entry.enabled !== false
-      if (typeof entry.command === 'string' && entry.command.trim()) {
-        const args = Array.isArray(entry.args)
-          ? entry.args.filter((item): item is string => typeof item === 'string')
-          : []
-        result[name] = {
-          enabled,
-          transport: {
-            type: 'stdio',
-            command: entry.command.trim(),
-            args,
-            env: toVars(entry.env)
-          }
-        }
-      } else if (typeof entry.url === 'string' && entry.url.trim()) {
-        result[name] = {
-          enabled,
-          transport: {
-            type: 'http',
-            url: entry.url.trim(),
-            headers: toVars(entry.headers)
-          }
-        }
-      }
-    }
-    return result
-  } catch {
-    return {}
-  }
-}
+const FALLBACK_APP_VERSION = '1.4.214'
 
 export type NexHubService = NexHubPreloadApi & {
   readonly startAutoSyncIfEnabled: () => Promise<void>
@@ -90,54 +31,129 @@ export function createNexHubService(options?: {
   readonly stateDir?: string
   readonly homeDir?: string
   readonly fetchFn?: typeof fetch
+  readonly appVersion?: string
 }): NexHubService {
   const stateDir = options?.stateDir ?? getCanonicalUserDataPath()
   const homeDir = options?.homeDir ?? homedir()
-  const configStore = new NexHubConfigStore({
-    stateDir,
-    homeDir,
-    fetchFn: options?.fetchFn
-  })
-  const catalog = new NexHubCatalog({
-    stateDir,
-    configStore,
-    fetchFn: options?.fetchFn
-  })
+  const appVersion = options?.appVersion ?? process.env.npm_package_version ?? FALLBACK_APP_VERSION
+
+  const configStore = new NexHubConfigStore({ stateDir, homeDir, fetchFn: options?.fetchFn })
+  const catalog = new NexHubCatalog({ stateDir, configStore, fetchFn: options?.fetchFn })
   const skills = new NexHubSkills({
     homeDir,
     catalog,
     configStore,
     readMcpServers: readOrcaHostMcpServers
   })
+
+  const listProjectsFn = async (): Promise<readonly SyncProjectDescriptor[]> => {
+    const repos = mainProcessState.store?.getRepos() ?? []
+    return repos.map((repo) => ({
+      projectId: repo.id,
+      title: repo.displayName ?? repo.path,
+      path: repo.path
+    }))
+  }
+  const scanSessionsFn = async () => {
+    const res = await scanAiVaultSessions({ limit: 200 })
+    return res.sessions
+  }
+
+  const projectRegistry = new NexHubProjectRegistry({ stateDir, homeDir })
   const syncService = new NexHubSync({
     stateDir,
     configStore,
     catalog,
+    projectRegistry,
     fetchFn: options?.fetchFn,
-    listProjects: async (): Promise<readonly SyncProjectDescriptor[]> => {
-      const repos = mainProcessState.store?.getRepos() ?? []
-      return repos.map((repo) => ({
-        projectId: repo.id,
-        title: repo.displayName ?? repo.path,
-        path: repo.path
-      }))
-    },
-    scanSessions: async () => {
-      const res = await scanAiVaultSessions({ limit: 200 })
-      return res.sessions
+    listProjects: listProjectsFn,
+    scanSessions: scanSessionsFn
+  })
+  const history = new NexHubExecutionHistory(stateDir)
+  const heartbeat = new NexHubHeartbeatService({
+    stateDir,
+    appVersion,
+    configStore,
+    getAutoSyncStatus: () => syncService.autoSyncStatus(),
+    fetchFn: options?.fetchFn
+  })
+  const modelService = new NexHubModelService({ stateDir, fetchFn: options?.fetchFn })
+  const sshService = new NexHubSshService({ stateDir, homeDir, configStore })
+
+  async function tracked<T>(
+    operation: string,
+    fn: () => Promise<T>,
+    describe: (result: T) => {
+      readonly status: NexHubExecutionStatus
+      readonly summary: string
+      readonly error?: string
     }
+  ): Promise<T> {
+    const startedAtMs = Date.now()
+    try {
+      const result = await fn()
+      const info = describe(result)
+      await history.append({
+        operation,
+        status: info.status,
+        startedAtMs,
+        summary: info.summary,
+        ...(info.error ? { error: info.error } : {})
+      })
+      return result
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      await history.append({
+        operation,
+        status: 'failed',
+        startedAtMs,
+        summary: `${operation} failed`,
+        error: message
+      })
+      throw error
+    }
+  }
+
+  const workbenchApi = createNexHubWorkbenchApi({
+    homeDir,
+    configStore,
+    catalog,
+    projectRegistry,
+    syncService,
+    history,
+    heartbeat,
+    modelService,
+    sshService,
+    scanSessionsFn,
+    tracked
   })
 
   return {
+    ...workbenchApi,
     status: async (): Promise<NexHubStatus> => {
-      const [config, detectedTargets, installed, projects, autoSync] = await Promise.all([
+      const [
+        config,
+        detectedTargets,
+        installed,
+        projects,
+        registeredProjects,
+        autoSync,
+        hbStatus,
+        model,
+        ssh
+      ] = await Promise.all([
         configStore.publicInfo(),
         detectAvailableTargets(homeDir),
         catalog.installed().catch(() => []),
         syncService.listProjects().catch(() => []),
-        syncService.autoSyncStatus()
+        projectRegistry.list().catch(() => []),
+        syncService.autoSyncStatus(),
+        heartbeat.status(),
+        modelService.get(),
+        sshService.list()
       ])
       const detectedSet = new Set(detectedTargets)
+      const defaultSsh = ssh.connections.find((conn) => conn.id === ssh.defaultId)
       return {
         mode: 'standalone',
         config,
@@ -149,27 +165,128 @@ export function createNexHubService(options?: {
         detectedTargets,
         installedCount: installed.length,
         projects,
-        autoSync
+        registeredProjects,
+        autoSync,
+        heartbeat: hbStatus,
+        modelService: model,
+        sshSummary: {
+          count: ssh.connections.length,
+          verifiedCount: ssh.profiles.length,
+          defaultName: defaultSsh?.name ?? null
+        }
       }
     },
-    saveConfig: (input) => configStore.save(input),
-    updateSettings: (input) => configStore.updateSettings(input),
-    importLegacyConfig: () => configStore.importLegacy(),
+    saveConfig: (input) =>
+      tracked(
+        'config.save',
+        async () => {
+          const saved = await configStore.save(input)
+          await heartbeat.reschedule()
+          return saved
+        },
+        (saved) => ({
+          status: 'success',
+          summary: `Connected to ${saved.serverUrl ?? ''} (${saved.channel})`
+        })
+      ),
+    updateSettings: async (input) => {
+      const updated = await configStore.updateSettings(input)
+      if (input.autoSyncIntervalSec !== undefined) {
+        await syncService.rescheduleIfRunning()
+      }
+      if (
+        input.envHeartbeatEnabled !== undefined ||
+        input.envHeartbeatIntervalSec !== undefined
+      ) {
+        await heartbeat.reschedule()
+      }
+      return updated
+    },
+    importLegacyConfig: () =>
+      tracked(
+        'config.importLegacy',
+        async () => {
+          const saved = await configStore.importLegacy()
+          await heartbeat.reschedule()
+          return saved
+        },
+        (saved) => ({
+          status: 'success',
+          summary: `Imported ~/.nex credentials (${saved.serverUrl ?? ''})`
+        })
+      ),
     clearConfig: async () => {
+      heartbeat.stop()
       await syncService.stopAutoSync().catch(() => {})
       await configStore.clear()
+      await history.append({
+        operation: 'config.clear',
+        status: 'success',
+        startedAtMs: Date.now(),
+        summary: 'Disconnected from NexHub'
+      })
     },
     catalog: () => catalog.catalog(),
     installedSkills: () => catalog.installed(),
-    installSkill: (input) => skills.installSkill(input),
-    removeSkill: (input) => skills.removeSkill(input),
-    deployAssets: (input) => skills.deployAssets(input),
-    sync: (opts) => syncService.sync(opts),
+    installSkill: (input) =>
+      tracked(
+        'skill.install',
+        () => skills.installSkill(input),
+        (res) => ({
+          status: 'success',
+          summary: `Installed ${res.skill}@${res.version} to ${res.targets.join(', ') || 'none'}`
+        })
+      ),
+    removeSkill: (input) =>
+      tracked(
+        'skill.remove',
+        () => skills.removeSkill(input),
+        (res) => ({
+          status: 'success',
+          summary: `Removed ${res.skill} (${res.removedPaths.length} path(s))`
+        })
+      ),
+    deployAssets: (input) =>
+      tracked(
+        'assets.deploy',
+        () => skills.deployAssets(input),
+        (res) => ({
+          status: res.errors.length > 0 ? 'partial' : 'success',
+          summary: `Synced [${res.kinds.join(', ')}] to ${res.targets.join(', ')} (skills=${res.skills.installed.length}, rules=${res.rules.deployed.length}, agents=${res.agents.deployed.length}, mcp=${res.mcp.length})`,
+          ...(res.errors.length > 0 ? { error: res.errors.join('; ') } : {})
+        })
+      ),
+    sync: (opts) =>
+      tracked(
+        opts?.dryRun ? 'sync.preview' : 'sync.run',
+        () => syncService.sync(opts),
+        (res) => ({
+          status: res.errors.length > 0 ? 'partial' : 'success',
+          summary: `Sessions ${res.sessions.uploaded}/${res.sessions.scanned} uploaded (${res.sessions.skippedSynced} synced, ${res.sessions.skippedUnregistered} unregistered), Artifacts ${res.artifacts.uploaded}/${res.artifacts.scanned}, Tokens ${res.tokenUsage.accepted}/${res.tokenUsage.attempted}`,
+          ...(res.errors.length > 0 ? { error: res.errors.slice(0, 3).join('; ') } : {})
+        })
+      ),
     autoSyncStatus: () => syncService.autoSyncStatus(),
-    autoSyncAction: (action) => syncService.autoSyncAction(action),
+    autoSyncAction: (action) =>
+      tracked(
+        `autoSync.${action}`,
+        () => syncService.autoSyncAction(action),
+        (res) => ({
+          status: 'success',
+          summary: res.running
+            ? `Auto-sync running (every ${res.intervalSec}s)`
+            : 'Auto-sync stopped'
+        })
+      ),
     autoSyncLog: async (lines) => syncService.autoSyncLog(lines),
-    startAutoSyncIfEnabled: () => syncService.startIfEnabled(),
-    dispose: () => syncService.dispose()
+    startAutoSyncIfEnabled: async () => {
+      await syncService.startIfEnabled()
+      await heartbeat.reschedule()
+    },
+    dispose: () => {
+      heartbeat.stop()
+      syncService.dispose()
+    }
   }
 }
 

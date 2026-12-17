@@ -1,3 +1,23 @@
+import type {
+  NexHubExecutionRecord,
+  NexHubHeartbeatStatus,
+  NexHubLocalRecordsSnapshot,
+  NexHubModelServicePublicConfig,
+  NexHubModelTestResult,
+  NexHubRegisteredProject,
+  NexHubSelfCheckReport,
+  NexHubSshDeleteOutcome,
+  NexHubSshListState,
+  NexHubSshMcpSyncSummary,
+  NexHubSshSaveOutcome,
+  NexHubSshTestResult,
+  RegisterNexHubProjectInput,
+  SaveNexHubModelServiceInput,
+  SaveNexHubSshConnectionInput
+} from './nexhub-workbench-types'
+
+export * from './nexhub-workbench-types'
+
 export type NexHubChannel = 'stable' | 'beta'
 
 export type NexHubAssetKind = 'skills' | 'rules' | 'agents' | 'mcp'
@@ -37,6 +57,9 @@ export type NexHubPublicConfig = {
   readonly defaultTargets: readonly string[]
   readonly autoSyncEnabled: boolean
   readonly autoSyncIntervalSec: number
+  readonly tokenSyncIntervalSec: number
+  readonly envHeartbeatEnabled: boolean
+  readonly envHeartbeatIntervalSec: number
   readonly sanitizeSessions: boolean
   readonly reportTokenUsage: boolean
   readonly verifiedAt: number | null
@@ -51,6 +74,9 @@ export type SaveNexHubConfigInput = {
   readonly defaultTargets?: readonly string[]
   readonly autoSyncEnabled?: boolean
   readonly autoSyncIntervalSec?: number
+  readonly tokenSyncIntervalSec?: number
+  readonly envHeartbeatEnabled?: boolean
+  readonly envHeartbeatIntervalSec?: number
   readonly sanitizeSessions?: boolean
   readonly reportTokenUsage?: boolean
 }
@@ -60,6 +86,9 @@ export type UpdateNexHubSettingsInput = {
   readonly defaultTargets?: readonly string[]
   readonly autoSyncEnabled?: boolean
   readonly autoSyncIntervalSec?: number
+  readonly tokenSyncIntervalSec?: number
+  readonly envHeartbeatEnabled?: boolean
+  readonly envHeartbeatIntervalSec?: number
   readonly sanitizeSessions?: boolean
   readonly reportTokenUsage?: boolean
 }
@@ -130,7 +159,15 @@ export type NexHubStatus = {
   readonly detectedTargets: readonly string[]
   readonly installedCount: number
   readonly projects: readonly NexHubProjectSummary[]
+  readonly registeredProjects: readonly NexHubRegisteredProject[]
   readonly autoSync: NexHubAutoSyncStatus
+  readonly heartbeat: NexHubHeartbeatStatus
+  readonly modelService: NexHubModelServicePublicConfig
+  readonly sshSummary: {
+    readonly count: number
+    readonly verifiedCount: number
+    readonly defaultName: string | null
+  }
 }
 
 export type NexHubTokenUsageBatchSummary = {
@@ -157,6 +194,7 @@ export type NexHubSyncSummary = {
     readonly scanned: number
     readonly pending: number
     readonly skippedSynced: number
+    readonly skippedUnregistered: number
     readonly failed: number
     readonly uploaded: number
   }
@@ -253,4 +291,21 @@ export type NexHubPreloadApi = {
   autoSyncStatus: () => Promise<NexHubAutoSyncStatus>
   autoSyncAction: (action: 'start' | 'stop' | 'restart') => Promise<NexHubAutoSyncStatus>
   autoSyncLog: (lines?: number) => Promise<string>
+  sendHeartbeat: () => Promise<NexHubHeartbeatStatus>
+  selfCheck: () => Promise<NexHubSelfCheckReport>
+  history: (limit?: number) => Promise<readonly NexHubExecutionRecord[]>
+  localRecords: () => Promise<NexHubLocalRecordsSnapshot>
+  registeredProjects: () => Promise<readonly NexHubRegisteredProject[]>
+  registerProject: (input: RegisterNexHubProjectInput) => Promise<readonly NexHubRegisteredProject[]>
+  unregisterProject: (projectPath: string) => Promise<readonly NexHubRegisteredProject[]>
+  modelGet: () => Promise<NexHubModelServicePublicConfig>
+  modelSave: (input: SaveNexHubModelServiceInput) => Promise<NexHubModelServicePublicConfig>
+  modelClear: () => Promise<NexHubModelServicePublicConfig>
+  modelTest: () => Promise<NexHubModelTestResult>
+  sshList: () => Promise<NexHubSshListState>
+  sshSave: (input: SaveNexHubSshConnectionInput) => Promise<NexHubSshSaveOutcome>
+  sshDelete: (id: string) => Promise<NexHubSshDeleteOutcome>
+  sshSetDefault: (id: string) => Promise<NexHubSshListState>
+  sshTest: (id: string) => Promise<NexHubSshTestResult>
+  sshSyncMcp: () => Promise<NexHubSshMcpSyncSummary>
 }

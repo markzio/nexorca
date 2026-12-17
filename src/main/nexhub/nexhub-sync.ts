@@ -10,6 +10,7 @@ import type {
 } from '../../shared/nexhub/nexhub-types'
 import type { NexHubCatalog } from './nexhub-catalog'
 import { DEFAULT_AUTO_SYNC_INTERVAL_SEC, type NexHubConfigStore } from './nexhub-config-store'
+import type { NexHubProjectRegistry } from './nexhub-project-registry'
 import { syncProjectArtifacts, type ArtifactSyncCounters } from './nexhub-sync-artifacts'
 import {
   readSyncState,
@@ -32,6 +33,7 @@ export class NexHubSync {
   private readonly syncStatePath: string
   private readonly configStore: NexHubConfigStore
   private readonly catalog: NexHubCatalog
+  private readonly projectRegistry: NexHubProjectRegistry
   private readonly listProjectsFn: () => Promise<readonly SyncProjectDescriptor[]>
   private readonly scanSessionsFn: () => Promise<readonly AiVaultSession[]>
   private readonly fetchFn: typeof fetch
@@ -46,6 +48,7 @@ export class NexHubSync {
     readonly stateDir: string
     readonly configStore: NexHubConfigStore
     readonly catalog: NexHubCatalog
+    readonly projectRegistry: NexHubProjectRegistry
     readonly listProjects: () => Promise<readonly SyncProjectDescriptor[]>
     readonly scanSessions: () => Promise<readonly AiVaultSession[]>
     readonly fetchFn?: typeof fetch
@@ -53,6 +56,7 @@ export class NexHubSync {
     this.syncStatePath = join(options.stateDir, 'nexhub', 'sync-state.json')
     this.configStore = options.configStore
     this.catalog = options.catalog
+    this.projectRegistry = options.projectRegistry
     this.listProjectsFn = options.listProjects
     this.scanSessionsFn = options.scanSessions
     this.fetchFn = options.fetchFn ?? fetch
@@ -66,7 +70,11 @@ export class NexHubSync {
   }
 
   async listProjects(): Promise<NexHubProjectSummary[]> {
-    const projects = await this.listProjectsFn()
+    const [projects, registeredProjects, driveMap] = await Promise.all([
+      this.listProjectsFn(),
+      this.projectRegistry.list().catch(() => []),
+      this.projectRegistry.getDriveMap().catch(() => undefined)
+    ])
     const summaries: NexHubProjectSummary[] = []
     for (const project of projects) {
       let available = false
@@ -80,7 +88,7 @@ export class NexHubSync {
         projectId: project.projectId,
         title: project.title,
         path: project.path,
-        slug: await resolveProjectSlug(project.path),
+        slug: await resolveProjectSlug(project.path, registeredProjects, driveMap),
         available
       })
     }
@@ -104,8 +112,9 @@ export class NexHubSync {
     const installedSkills = await this.catalog.installed().catch(() => [])
     const knownSkillNames = new Set(installedSkills.map((item) => item.name))
 
-    const [projects, sessions, syncState] = await Promise.all([
-      this.listProjectsFn().catch(() => [] as readonly SyncProjectDescriptor[]),
+    const [registeredProjects, driveMap, sessions, syncState] = await Promise.all([
+      this.projectRegistry.list(),
+      this.projectRegistry.getDriveMap(),
       this.scanSessionsFn(),
       readSyncState(this.syncStatePath)
     ])
@@ -117,7 +126,8 @@ export class NexHubSync {
       serverUrl,
       token,
       sessions,
-      defaultWorkspaceRoot: projects[0]?.path || process.cwd(),
+      registeredProjects,
+      driveMap,
       cutoffMs,
       backfillCutoffMs,
       sanitize,
@@ -141,7 +151,7 @@ export class NexHubSync {
         fetchFn: this.fetchFn,
         serverUrl,
         token,
-        projects,
+        projects: registeredProjects.filter((project) => project.available),
         cutoffMs,
         dryRun,
         syncState,
@@ -257,6 +267,21 @@ export class NexHubSync {
   autoSyncLog(lines = 50): string {
     const count = Math.max(1, Math.min(MAX_LOG_LINES, Math.round(lines)))
     return this.logLines.slice(-count).join('\n')
+  }
+
+  getSyncStatePath(): string {
+    return this.syncStatePath
+  }
+
+  async rescheduleIfRunning(): Promise<void> {
+    if (!this.autoSyncTimer) {
+      return
+    }
+    const stored = await this.configStore.get().catch(() => null)
+    const intervalSec = stored?.autoSyncIntervalSec ?? DEFAULT_AUTO_SYNC_INTERVAL_SEC
+    clearInterval(this.autoSyncTimer)
+    this.autoSyncTimer = setInterval(() => this.runAutoSyncTick(), intervalSec * 1_000)
+    this.appendLog(`auto-sync rescheduled (interval=${intervalSec}s)`)
   }
 
   dispose(): void {

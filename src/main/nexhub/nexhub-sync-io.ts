@@ -1,6 +1,12 @@
 import { access, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import type { NexHubRegisteredProject } from '../../shared/nexhub/nexhub-types'
 import { isRecord } from './nexhub-catalog-parsers'
+import {
+  type DriveToUncMap,
+  findNexProjectMarkerSlug,
+  findRegisteredProjectOwner
+} from './nexhub-project-registry'
 import type { NexHubTokenUsageSessionRow } from './nexhub-sync-payload'
 import { buildProjectSlug } from './nexhub-targets'
 
@@ -22,26 +28,46 @@ export type WorkspaceArtifactEntry = {
   readonly mtimeMs: number
 }
 
-export async function resolveProjectSlug(workspaceRoot: string): Promise<string> {
-  const markerPath = join(workspaceRoot, '.nex', 'project.json')
-  try {
-    const raw = await readFile(markerPath, 'utf8')
-    const parsed: unknown = JSON.parse(raw)
-    if (isRecord(parsed)) {
-      const candidate =
-        typeof parsed.project_slug === 'string'
-          ? parsed.project_slug
-          : typeof parsed.slug === 'string'
-            ? parsed.slug
-            : ''
-      if (candidate.trim()) {
-        return candidate.trim()
-      }
+export async function resolveProjectSlug(
+  workspaceRoot: string,
+  registeredProjects?: readonly NexHubRegisteredProject[],
+  driveMap?: DriveToUncMap
+): Promise<string> {
+  const markerSlug = await findNexProjectMarkerSlug(workspaceRoot)
+  if (markerSlug) {
+    return markerSlug
+  }
+  if (registeredProjects && registeredProjects.length > 0) {
+    const owner = await findRegisteredProjectOwner({
+      cwd: workspaceRoot,
+      registeredProjects,
+      driveMap
+    })
+    if (owner?.slug) {
+      return owner.slug
     }
-  } catch {
-    // Fall back to deterministic path slug
   }
   return buildProjectSlug(workspaceRoot)
+}
+
+export function isWorkspaceNoiseRelativePath(relPath: string): boolean {
+  const normalized = relPath.replaceAll('\\', '/').replace(/^\/+/, '')
+  const parts = normalized.split('/').filter(Boolean)
+  const fileName = parts.at(-1) ?? ''
+  if (!fileName) {
+    return true
+  }
+  if (fileName.startsWith('._') || (fileName.startsWith('.session-') && fileName.endsWith('.time'))) {
+    return true
+  }
+  const top = (parts[0] ?? '').toLowerCase()
+  if (top === 'debug' || top === 'temp' || top === '.git' || top === 'node_modules') {
+    return true
+  }
+  if (top === 'review') {
+    return fileName.toLowerCase() !== 'ledger.json'
+  }
+  return false
 }
 
 export async function readSyncState(
@@ -199,6 +225,9 @@ export async function collectWorkspaceArtifacts(
       }
       const fullPath = join(dir, name)
       const rel = relPrefix ? `${relPrefix}/${name}` : name
+      if (isWorkspaceNoiseRelativePath(rel)) {
+        continue
+      }
       const info = await stat(fullPath).catch(() => null)
       if (!info) {
         continue

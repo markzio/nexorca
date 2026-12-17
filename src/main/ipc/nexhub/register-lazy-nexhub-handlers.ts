@@ -14,7 +14,24 @@ const NEXHUB_HANDLE_CHANNELS = [
   'nexhub:sync',
   'nexhub:autoSyncStatus',
   'nexhub:autoSyncAction',
-  'nexhub:autoSyncLog'
+  'nexhub:autoSyncLog',
+  'nexhub:sendHeartbeat',
+  'nexhub:selfCheck',
+  'nexhub:history',
+  'nexhub:localRecords',
+  'nexhub:registeredProjects',
+  'nexhub:registerProject',
+  'nexhub:unregisterProject',
+  'nexhub:modelGet',
+  'nexhub:modelSave',
+  'nexhub:modelClear',
+  'nexhub:modelTest',
+  'nexhub:sshList',
+  'nexhub:sshSave',
+  'nexhub:sshDelete',
+  'nexhub:sshSetDefault',
+  'nexhub:sshTest',
+  'nexhub:sshSyncMcp'
 ] as const
 
 let registered = false

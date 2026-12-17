@@ -1,7 +1,8 @@
 import type { AiVaultSession } from '../../shared/ai-vault/contracts/ai-vault-types'
+import type { NexHubRegisteredProject } from '../../shared/nexhub/nexhub-types'
+import { type DriveToUncMap, findRegisteredProjectOwner } from './nexhub-project-registry'
 import {
   fetchRemoteMd5,
-  resolveProjectSlug,
   tryReadTranscriptFile,
   uploadNexHubMultipart,
   type SyncStateEntry
@@ -19,6 +20,7 @@ export type SessionSyncCounters = {
   scanned: number
   pending: number
   skippedSynced: number
+  skippedUnregistered: number
   failed: number
   uploaded: number
 }
@@ -28,7 +30,8 @@ export async function syncScannedSessions(input: {
   readonly serverUrl: string
   readonly token: string
   readonly sessions: readonly AiVaultSession[]
-  readonly defaultWorkspaceRoot: string
+  readonly registeredProjects: readonly NexHubRegisteredProject[]
+  readonly driveMap?: DriveToUncMap
   readonly cutoffMs: number | null
   readonly backfillCutoffMs: number
   readonly sanitize: boolean
@@ -48,6 +51,7 @@ export async function syncScannedSessions(input: {
     scanned: 0,
     pending: 0,
     skippedSynced: 0,
+    skippedUnregistered: 0,
     failed: 0,
     uploaded: 0
   }
@@ -64,19 +68,28 @@ export async function syncScannedSessions(input: {
     if (input.cutoffMs !== null && Number.isFinite(updatedMs) && updatedMs < input.cutoffMs) {
       continue
     }
-    const workspaceRoot = session.cwd || input.defaultWorkspaceRoot
-    const slug = await resolveProjectSlug(workspaceRoot)
+
+    const owner = await findRegisteredProjectOwner({
+      cwd: session.cwd,
+      registeredProjects: input.registeredProjects,
+      driveMap: input.driveMap
+    })
+    if (!owner) {
+      counters.skippedUnregistered++
+      continue
+    }
+
     const rawTranscriptText = await tryReadTranscriptFile(session.filePath)
     const serialized = serializeAiVaultSessionToJsonl({
       session,
-      slug,
+      slug: owner.slug,
       sanitize: input.sanitize,
       rawTranscriptText,
       knownSkillNames: input.knownSkillNames
     })
 
     counters.scanned++
-    touchedProjects.add(slug)
+    touchedProjects.add(owner.slug)
 
     if (input.reportTokens && serialized.lastModifiedMs >= input.backfillCutoffMs) {
       const tokenProvider = mapSourceToTokenProvider(serialized.source)

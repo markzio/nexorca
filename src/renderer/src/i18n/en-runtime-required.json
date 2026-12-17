@@ -3742,13 +3742,23 @@
       }
     },
     "nexhub": {
+      "allDaysPlaceholder": "All",
       "assetsDescription": "Install skills and distribute official rules, subagents, and MCP servers to local AI clients.",
       "assetsTitle": "Skills, rules, agents & MCP distribution",
       "bulkDeployDescription": "Sync official NexHub assets across your selected local AI tools.",
       "bulkDeployLabel": "Bulk distribute",
       "deployAll": "Distribute All",
+      "deployCompleteToast": "NexHub asset distribution finished.",
       "deployRulesAgentsMcp": "Distribute Rules / Agents / MCP",
+      "dryRunDescription": "Scan and check deduplication without uploading data.",
+      "dryRunLabel": "Dry run",
+      "filterUnregistered": "Unregistered",
+      "sinceDaysDescription": "Limit sync to recent days (leave empty to scan all sessions).",
+      "skillInstalledToast": "Installed skill {{skill}}.",
+      "skillRemovedToast": "Removed skill {{skill}}.",
       "skillsCatalogLabel": "Skills catalog",
+      "syncDescription": "Sanitize and upload local AI coding sessions, .nex/workspace artifacts, and token usage.",
+      "syncResultSummary": "Sessions: {{scanned}} scanned, {{uploaded}} uploaded, {{skipped}} skipped, {{failed}} failed · Artifacts: {{aUploaded}}/{{aScanned}} · Tokens: {{tAccepted}}/{{tAttempted}}",
       "targetsDescription": "Comma-separated list (e.g. claude,codex,cursor,opencode,antigravity). Leave empty for auto-detected.",
       "targetsLabel": "Target clients"
     },

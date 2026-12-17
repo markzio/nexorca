@@ -254,3 +254,51 @@ export async function deployMcpToTarget(input: {
   }
   return { target, configPath, written, removed }
 }
+
+export async function upsertSingleMcpServerToTarget(input: {
+  readonly home: string
+  readonly target: string
+  readonly name: string
+  readonly server: NexHubMcpServerConfig | null
+}): Promise<{ readonly target: string; readonly configPath: string }> {
+  const { home, target, name, server } = input
+  const spec = resolveTargetMcpSpec(target)
+  if (!spec) {
+    throw new Error(`Target ${target} does not declare a user-level MCP configuration file.`)
+  }
+  const configPath =
+    spec.format === 'codebuddy' ? await resolveCodebuddyMcpPath(home) : join(home, ...spec.file)
+
+  if (spec.format === 'toml') {
+    const rawToml = await readFileOrEmpty(configPath)
+    const parsed = rawToml.trim() ? (parseToml(rawToml) as Record<string, unknown>) : {}
+    const existingMcp = isPlainObject(parsed.mcp_servers) ? { ...parsed.mcp_servers } : {}
+    if (server) {
+      existingMcp[name] = toCodexTomlEntry(server)
+    } else {
+      delete existingMcp[name]
+    }
+    parsed.mcp_servers = existingMcp
+    await mkdir(dirname(configPath), { recursive: true })
+    await writeFile(configPath, `${stringifyToml(parsed)}\n`, 'utf8')
+    return { target, configPath }
+  }
+
+  const rootObj = await readJsonObjectOrEmpty(configPath)
+  const containerKey = spec.format === 'opencode' ? 'mcp' : 'mcpServers'
+  const existingMap = isPlainObject(rootObj[containerKey])
+    ? { ...(rootObj[containerKey] as Record<string, unknown>) }
+    : {}
+  const useSidecar = spec.format === 'antigravity'
+
+  if (server) {
+    existingMap[name] =
+      spec.format === 'opencode' ? toOpenCodeMcpEntry(server) : toJsonMcpEntry(server, !useSidecar)
+  } else {
+    delete existingMap[name]
+  }
+  rootObj[containerKey] = existingMap
+  await mkdir(dirname(configPath), { recursive: true })
+  await writeFile(configPath, `${JSON.stringify(rootObj, null, 2)}\n`, 'utf8')
+  return { target, configPath }
+}
