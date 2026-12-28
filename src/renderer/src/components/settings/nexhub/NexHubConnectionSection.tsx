@@ -69,7 +69,7 @@ export function NexHubConnectionSection({
         label={t('settings.nexhub.serverUrlLabel', 'Server URL')}
         description={t(
           'settings.nexhub.serverUrlDescription',
-          'Base URL of your NexHub server (for example, http://192.168.150.125:3111).'
+          'Base URL of your NexHub server (for example, http://192.0.2.125:3111).'
         )}
         control={
           <Input

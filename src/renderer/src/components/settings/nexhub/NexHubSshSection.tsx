@@ -201,7 +201,7 @@ export function NexHubSshSection({
                 </label>
                 <Input
                   value={draft.host}
-                  placeholder="192.168.161.47"
+                  placeholder="192.0.2.10"
                   disabled={busy !== null}
                   onChange={(event) => setDraft((prev) => ({ ...prev, host: event.target.value }))}
                 />

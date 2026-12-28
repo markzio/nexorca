@@ -3381,7 +3381,7 @@
       "notConfigured": "Not configured",
       "refresh": "Refresh",
       "serverUrlLabel": "Server URL",
-      "serverUrlDescription": "Base URL of your NexHub server (for example, http://192.168.150.125:3111).",
+      "serverUrlDescription": "Base URL of your NexHub server (for example, http://192.0.2.125:3111).",
       "apiKeyLabel": "API key",
       "apiKeySavedHint": "Saved key: {{hint}}. Leave blank to keep.",
       "apiKeyDescription": "Personal or team API key issued by NexHub.",

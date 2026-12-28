@@ -114,6 +114,34 @@ describe('plugin install trust', () => {
     })
   })
 
+  it('bundles a publisher this release ships, and no other', async () => {
+    const pluginsDir = await tempRoot('orca-plugin-installs-')
+    const nexhub = await tempRoot('nexorca-bundled-plugin-')
+    await writePlugin(nexhub, 'markzio', 'nexhub')
+    const other = await tempRoot('orca-bundled-plugin-')
+    await writePlugin(other, 'community', 'unsafe')
+
+    await expect(
+      installBundledPlugin({
+        pluginsDir,
+        sourcePath: nexhub,
+        hostVersion: '1.4.0',
+        expectedPluginKey: 'markzio.nexhub'
+      })
+    ).resolves.toMatchObject({ ok: true, pluginKey: 'markzio.nexhub' })
+    await expect(
+      installBundledPlugin({
+        pluginsDir,
+        sourcePath: other,
+        hostVersion: '1.4.0',
+        expectedPluginKey: 'community.unsafe'
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: 'bundled plugins must use a publisher this release ships'
+    })
+  })
+
   it('blocks a killed plugin even when the caller bypasses marketplace UI', async () => {
     const sourcePath = await tempRoot('orca-killed-plugin-')
     const pluginsDir = await tempRoot('orca-plugin-installs-')

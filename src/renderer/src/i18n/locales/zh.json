@@ -2320,7 +2320,7 @@
       "notConfigured": "未配置",
       "refresh": "刷新",
       "serverUrlLabel": "服务器地址",
-      "serverUrlDescription": "NexHub 服务基础地址（例如 http://192.168.150.125:3111）。",
+      "serverUrlDescription": "NexHub 服务基础地址（例如 http://192.0.2.125:3111）。",
       "apiKeyLabel": "API 密钥",
       "apiKeySavedHint": "已保存密钥：{{hint}}。留空保持原密钥。",
       "apiKeyDescription": "由 NexHub 颁发的个人或团队 API 密钥。",

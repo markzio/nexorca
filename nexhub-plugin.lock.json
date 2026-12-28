@@ -1,0 +1,10 @@
+{
+  "pluginId": "markzio.nexhub",
+  "repository": "https://github.com/markzio/orca-nexhub-plugin.git",
+  "version": "1.0.0",
+  "commit": null,
+  "artifact": null,
+  "sha256": null,
+  "path": "resources/plugins/launch/markzio.nexhub",
+  "contentHash": "044b576a78b62478e606a3f6ec4d723bf68b6a78aa120ab9a028d39d5c2cfdc7"
+}

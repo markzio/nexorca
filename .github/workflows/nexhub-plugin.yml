@@ -1,0 +1,87 @@
+name: NexHub plugin release
+
+# Runs when the NexHub plugin repository publishes a release. Takes that exact plugin version
+# into the installer resources, pins it in nexhub-plugin.lock.json, commits the pin, and builds
+# the Windows installer from the commit that holds it.
+on:
+  repository_dispatch:
+    types: [nexhub-plugin-release]
+
+permissions:
+  contents: write
+
+# Two plugin releases close together are taken in turn, so a slower run cannot overwrite a newer pin.
+concurrency:
+  group: nexhub-plugin-release
+  cancel-in-progress: false
+
+env:
+  PLUGIN_REPOSITORY: markzio/orca-nexhub-plugin
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.pin.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install what the update script needs
+        run: npm install --no-save --no-audit --no-fund fflate@0.8.4
+      - name: Take the released plugin
+        id: pin
+        env:
+          PAYLOAD: ${{ toJSON(github.event.client_payload) }}
+        run: |
+          read -r VERSION COMMIT SHA256 < <(node -e '
+            const payload = JSON.parse(process.env.PAYLOAD)
+            console.log(payload.version ?? "", payload.commit ?? "", payload.sha256 ?? "")
+          ')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          node config/scripts/plugins/update-nexhub-plugin.mjs \
+            --version="$VERSION" --commit="$COMMIT" --sha256="$SHA256"
+      - name: Commit the pin
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add nexhub-plugin.lock.json \
+            resources/plugins/launch/bundled-plugins.json \
+            resources/plugins/launch/markzio.nexhub
+          git commit -m "chore(nexhub): bundle NexHub plugin ${{ steps.pin.outputs.version }}"
+          git push origin HEAD:${{ github.event.repository.default_branch }}
+
+  build:
+    needs: update
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The bundled plugin is the released version the lock names
+        run: node config/scripts/plugins/verify-nexhub-plugin.mjs
+      - name: Build the application
+        env:
+          JOBS: max
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: pnpm build:electron-vite
+      - name: Package the Windows x64 installer
+        env:
+          JOBS: max
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: node config/scripts/build-nexcode-win-slim.cjs
+      - name: Keep the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexorca-${{ needs.update.outputs.version }}-win-x64
+          path: dist-nexorca-win/*.exe
+          if-no-files-found: error

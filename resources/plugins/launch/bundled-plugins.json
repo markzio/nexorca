@@ -10,6 +10,11 @@
       "pluginKey": "stablyai.orca-vscode-default-themes",
       "path": "stablyai.orca-vscode-default-themes",
       "contentHash": "ce11b29f4c21bedeaa3613e7ce9c4a6863f800e6945754ad1e36d04e24991139"
+    },
+    {
+      "pluginKey": "markzio.nexhub",
+      "path": "markzio.nexhub",
+      "contentHash": "044b576a78b62478e606a3f6ec4d723bf68b6a78aa120ab9a028d39d5c2cfdc7"
     }
   ]
 }

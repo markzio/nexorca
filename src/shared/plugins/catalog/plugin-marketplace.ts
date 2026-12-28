@@ -258,6 +258,14 @@ export function hasOfficialPluginPublisher(pluginKey: string): boolean {
   return splitQualifiedPluginKey(pluginKey)?.publisher === OFFICIAL_PLUGIN_PUBLISHER
 }
 
+/** Publishers whose plugins this release may ship in its installer, next to Orca's own. */
+export const BUNDLED_PLUGIN_PUBLISHERS: readonly string[] = [OFFICIAL_PLUGIN_PUBLISHER, 'markzio']
+
+/** Whether a bundled plugin's publisher is one this release ships; its bytes are still approved by the person. */
+export function isBundledPluginPublisher(pluginKey: string): boolean {
+  return BUNDLED_PLUGIN_PUBLISHERS.includes(splitQualifiedPluginKey(pluginKey)?.publisher ?? '')
+}
+
 export {
   gitRepositoryOwnerLabel,
   isSameGitRepository,

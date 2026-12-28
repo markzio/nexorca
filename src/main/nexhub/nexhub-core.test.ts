@@ -52,7 +52,7 @@ describe('nexhub core invariants', () => {
       'key=sk-proj-1234567890abcdefghijklmnop',
       'token=ghp_1234567890abcdefghijklmnop',
       'url=https://internal.corp.local/secret?a=1',
-      'email=alice@example.com ip=192.168.150.125',
+      'email=alice@example.com ip=192.0.2.125',
       'jwt=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signature123'
     ].join(' ')
     const redacted = redactSensitiveText(raw)
@@ -60,7 +60,7 @@ describe('nexhub core invariants', () => {
     expect(redacted).not.toContain('ghp_')
     expect(redacted).not.toContain('internal.corp.local')
     expect(redacted).not.toContain('alice@example.com')
-    expect(redacted).not.toContain('192.168.150.125')
+    expect(redacted).not.toContain('192.0.2.125')
     expect(redacted).not.toContain('eyJhbGci')
   })
 
@@ -153,7 +153,7 @@ describe('nexhub core invariants', () => {
       previewMessages: [
         {
           role: 'user',
-          text: 'Run /nex-review on 192.168.1.10',
+          text: 'Run /nex-review on 192.0.2.10',
           timestamp: '2026-12-15T10:00:00.000Z'
         },
         { role: 'assistant', text: 'Done.', timestamp: '2026-12-15T10:05:00.000Z' }
@@ -172,7 +172,7 @@ describe('nexhub core invariants', () => {
     })
     const text = Buffer.from(serialized.rawBytes).toString('utf8')
     expect(serialized.storyName).toBe('claude-code/sessions/tmp/demo/abc123.jsonl')
-    expect(text).not.toContain('192.168.1.10')
+    expect(text).not.toContain('192.0.2.10')
     expect(text).not.toContain('sk-proj-')
     expect(serialized.skillHits).toEqual([
       { skill_name: 'nex-review', source_type: 'SESSION', use_count: 1 }
@@ -327,9 +327,9 @@ describe('nexhub core invariants', () => {
     const updated = upsertManagedSshMcpToml(existingToml, [
       {
         profileName: 'nex-build-abcdef',
-        host: '192.168.161.47',
+        host: '192.0.2.10',
         port: 22,
-        user: 'dfz',
+        user: 'dev',
         keyPath: '/home/user/.ssh/id_ed25519'
       }
     ])
@@ -353,8 +353,8 @@ describe('nexhub core invariants', () => {
     const sshSvc = new NexHubSshService({ stateDir: dir, homeDir: home, configStore })
     const saved = await sshSvc.save({
       name: 'Build GPU',
-      host: '192.168.161.47',
-      user: 'dfz',
+      host: '192.0.2.10',
+      user: 'dev',
       port: 22,
       keyPath: keyFile
     })
@@ -454,12 +454,12 @@ describe('nexhub core invariants', () => {
       join(nexHome, 'projects.json'),
       JSON.stringify([
         { slug: 'nexhub', path: regRoot, display_name: 'nexhub' },
-        { slug: 'uncproj', path: '\\\\192.168.161.47\\dfz\\nex_hub-develop\\nexhub', display_name: 'uncproj' }
+        { slug: 'uncproj', path: '\\\\192.0.2.10\\dev\\example-workspace\\nexhub', display_name: 'uncproj' }
       ]),
       'utf8'
     )
 
-    const driveMap = new Map([['y', '//192.168.161.47/dfz']])
+    const driveMap = new Map([['y', '//192.0.2.10/dev']])
     const registry = new NexHubProjectRegistry({
       stateDir,
       homeDir: dir,
@@ -469,7 +469,7 @@ describe('nexhub core invariants', () => {
     const registeredProjects = await registry.list()
 
     const uncOwner = await findRegisteredProjectOwner({
-      cwd: 'Y:\\nex_hub-develop\\nexhub\\server\\data\\git_tools',
+      cwd: 'Y:\\example-workspace\\nexhub\\server\\data\\git_tools',
       registeredProjects,
       driveMap
     })

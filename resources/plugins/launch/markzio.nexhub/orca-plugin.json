@@ -1,0 +1,40 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "nexhub",
+  "name": "NexHub",
+  "version": "1.0.0",
+  "description": "NexHub workbench: distribute skills, agents, rules and MCP servers to local coding clients, register projects, sync sessions and artifacts to your team's NexHub server, and manage the model service and SSH MCP.",
+  "engines": { "orca": ">=1.4.259" },
+  "pluginApi": 1,
+  "main": "dist/main.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "workbench",
+        "title": "NexHub",
+        "icon": "cloud",
+        "entry": "src/ui/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "commands": [
+      { "id": "nexhub.syncNow", "title": "NexHub: Sync Now" },
+      { "id": "nexhub.sendHeartbeat", "title": "NexHub: Send Heartbeat" }
+    ],
+    "statusBarItems": [
+      {
+        "id": "nexhub-status",
+        "text": "NexHub",
+        "icon": "cloud",
+        "tooltip": "NexHub: not configured"
+      }
+    ]
+  },
+  "capabilities": [
+    { "kind": "storage:own" },
+    { "kind": "secrets:own" },
+    { "kind": "workspace:read" },
+    { "kind": "history:read" }
+  ]
+}
