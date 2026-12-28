@@ -15,7 +15,11 @@ import {
 } from './secondary-scan-directive-pattern.mjs'
 
 const SOURCE_FILE_PATTERN = /\.(?:[cm]?[jt]sx?)$/
-const ROOT_CODE_QUALITY_IGNORED_PREFIXES = ['cloud/']
+const ROOT_CODE_QUALITY_IGNORED_PREFIXES = [
+  'cloud/',
+  // The published worker is generated in the plugin repository and must retain its release bytes.
+  'resources/plugins/launch/markzio.nexhub/dist/'
+]
 const CASTING_RULE = 'typescript/consistent-type-assertions'
 const CASTING_DISABLE_PATTERN =
   /\/[/*]\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?\s[^\n]*typescript\/consistent-type-assertions/
