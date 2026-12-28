@@ -94,7 +94,19 @@ function verifyPackagedPluginResources(resourcesDir) {
       throw new Error('[verify-packaged-plugin-resources] bundled plugin path escapes launch root')
     }
     const manifest = readJsonFile(join(pluginRoot, 'orca-plugin.json'), 'plugin manifest')
-    if (`${manifest.publisher}.${manifest.id}` !== entry.pluginKey) {
+    const [publisher, id] = entry.pluginKey.split('.')
+    // Format 2 may omit the publisher; the trusted bundled index supplies it at installation.
+    const manifestPublisher =
+      manifest.manifestVersion === 2 && manifest.publisher === undefined
+        ? publisher
+        : manifest.publisher
+    if (
+      !publisher ||
+      !id ||
+      `${publisher}.${id}` !== entry.pluginKey ||
+      manifestPublisher !== publisher ||
+      manifest.id !== id
+    ) {
       throw new Error(
         `[verify-packaged-plugin-resources] manifest identity does not match ${entry.pluginKey}`
       )

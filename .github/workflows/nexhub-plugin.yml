@@ -62,6 +62,7 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           node config/scripts/plugins/update-nexhub-plugin.mjs \
             --version="$VERSION" --commit="$COMMIT" --sha256="$SHA256"
+          node -e "require('./config/scripts/desktop-distribution/runtime-verification/verify-packaged-plugin-resources.cjs').verifyPackagedPluginResources('resources')"
       - name: Commit the pin
         id: commit
         env:
@@ -126,7 +127,7 @@ jobs:
       matrix:
         include:
           - arch: arm64
-            runner: macos-15
+            runner: macos-26
           - arch: x64
             runner: macos-15-intel
     runs-on: ${{ matrix.runner }}
