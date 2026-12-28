@@ -2,7 +2,7 @@ name: NexHub plugin release
 
 # Runs when the NexHub plugin repository publishes a release. Takes that exact plugin version
 # into the installer resources, pins it in nexhub-plugin.lock.json, commits the pin, and builds
-# the Windows installer from the commit that holds it.
+# installers for Windows and macOS from the commit that holds it, then publishes a single release.
 on:
   repository_dispatch:
     types: [nexhub-plugin-release]
@@ -19,7 +19,7 @@ on:
         required: true
 
 permissions:
-  contents: write
+  contents: read
 
 # Two plugin releases close together are taken in turn, so a slower run cannot overwrite a newer pin.
 concurrency:
@@ -33,9 +33,12 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
     outputs:
       version: ${{ steps.pin.outputs.version }}
       commit: ${{ steps.commit.outputs.commit }}
+      app_version: ${{ steps.commit.outputs.app_version }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -75,8 +78,9 @@ jobs:
             git push origin "HEAD:$DEFAULT_BRANCH"
           fi
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "app_version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
 
-  build:
+  build-windows:
     needs: update
     runs-on: windows-latest
     timeout-minutes: 120
@@ -84,6 +88,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: ${{ needs.update.outputs.commit }}
+          persist-credentials: false
       - uses: ./.github/actions/setup-pnpm
       - uses: actions/setup-node@v6
         with:
@@ -105,9 +110,130 @@ jobs:
           JOBS: max
           NODE_OPTIONS: --max-old-space-size=4096
         run: node config/scripts/build-nexcode-win-slim.cjs
+      - name: Verify packaged NexHub plugin
+        run: node config/scripts/plugins/verify-nexhub-plugin.mjs dist-nexorca-win/win-unpacked/resources/plugins/launch
       - name: Keep the installer
         uses: actions/upload-artifact@v4
         with:
           name: nexorca-${{ needs.update.outputs.version }}-win-x64
           path: dist-nexorca-win/*.exe
           if-no-files-found: error
+
+  build-macos:
+    needs: update
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      NODE_OPTIONS: --max-old-space-size=4096
+      CSC_NAME: '-'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.update.outputs.commit }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-pnpm
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --cpu=current,${{ matrix.arch }}
+      - uses: ./.github/actions/install-mobile-dependencies
+      - name: Verify bundled plugin and macOS entitlements
+        run: |
+          node config/scripts/plugins/verify-nexhub-plugin.mjs
+          pnpm verify:macos-entitlements
+      - name: Build the application and native helpers
+        run: pnpm build:release
+      - name: Package the macOS installer
+        env:
+          ORCA_BUILD_COMMIT: ${{ needs.update.outputs.commit }}
+        run: |
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs darwin-${{ matrix.arch }}
+          pnpm run ensure:electron-runtime
+          pnpm exec electron-builder --config config/electron-builder.nexorca-mac.cjs --mac dmg --${{ matrix.arch }} --publish never
+      - name: Verify packaged NexHub plugin and app signature
+        run: |
+          apps=(dist-nexorca-mac/mac*/NexOrca.app)
+          test "${#apps[@]}" -eq 1
+          app_dir="${apps[0]}"
+          test -d "$app_dir"
+          node config/scripts/plugins/verify-nexhub-plugin.mjs "$app_dir/Contents/Resources/plugins/launch"
+          codesign --verify --deep --strict "$app_dir"
+      - name: Keep the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexorca-${{ needs.update.outputs.version }}-macos-${{ matrix.arch }}
+          path: dist-nexorca-mac/*.dmg
+          if-no-files-found: error
+
+  publish:
+    needs: [update, build-windows, build-macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: nexorca-${{ needs.update.outputs.version }}-*
+          path: release-assets
+          merge-multiple: true
+      - name: Publish the complete NexOrca release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SOURCE_COMMIT: ${{ needs.update.outputs.commit }}
+          APP_VERSION: ${{ needs.update.outputs.app_version }}
+          PLUGIN_VERSION: ${{ needs.update.outputs.version }}
+        run: |
+          cd release-assets
+          assets=(
+            "NexOrca-${APP_VERSION}-x64-slim.exe"
+            "NexOrca-${APP_VERSION}-macos-arm64.dmg"
+            "NexOrca-${APP_VERSION}-macos-x64.dmg"
+          )
+          for asset in "${assets[@]}"; do
+            test -s "$asset"
+          done
+          sha256sum "${assets[@]}" > SHA256SUMS.txt
+          assets+=(SHA256SUMS.txt)
+
+          tag="nexorca-v${APP_VERSION}-nexhub-v${PLUGIN_VERSION}-${SOURCE_COMMIT:0:12}"
+          title="NexOrca ${APP_VERSION} (NexHub plugin ${PLUGIN_VERSION})"
+          notes="$(mktemp)"
+          cat > "$notes" <<EOF
+          NexOrca **${APP_VERSION}** with NexHub plugin **${PLUGIN_VERSION}**.
+
+          Source commit: \`${SOURCE_COMMIT}\`
+
+          - Windows x64: \`${assets[0]}\`
+          - macOS Apple Silicon (arm64): \`${assets[1]}\`
+          - macOS Intel (x64): \`${assets[2]}\`
+          - Verify downloads using \`SHA256SUMS.txt\`.
+
+          Signing: Windows installer is unsigned. macOS is ad-hoc signed and has not been notarized by Apple.
+          EOF
+
+          if release=$(gh release view "$tag" --json isDraft,assets); then
+            if [[ $(jq -r .isDraft <<< "$release") == false ]]; then
+              for asset in "${assets[@]}"; do
+                jq -e --arg asset "$asset" '.assets | any(.name == $asset)' <<< "$release" > /dev/null
+              done
+              echo "Release $tag already contains all expected assets."
+              exit 0
+            fi
+          else
+            gh release create "$tag" --target "$SOURCE_COMMIT" --draft --title "$title" --notes-file "$notes"
+          fi
+
+          gh release upload "$tag" "${assets[@]}" --clobber
+          gh release edit "$tag" --draft=false --latest

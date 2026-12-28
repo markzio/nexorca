@@ -144,7 +144,7 @@ export async function readLock() {
   return JSON.parse(await readFile(lockPath, 'utf8'))
 }
 
-export async function readBundledIndexHash() {
-  const index = JSON.parse(await readFile(indexPath, 'utf8'))
+export async function readBundledIndexHash(directory = launchDir) {
+  const index = JSON.parse(await readFile(join(directory, 'bundled-plugins.json'), 'utf8'))
   return index.plugins.find((plugin) => plugin.pluginKey === PLUGIN_KEY)?.contentHash ?? null
 }

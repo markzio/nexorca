@@ -168,4 +168,5 @@ ci-shards/
 
 # Local NexOrca / NexCode slim packaging outputs
 dist-nexorca-win/
+dist-nexorca-mac/
 dist-nexcode-win/
