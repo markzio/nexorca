@@ -1,0 +1,65 @@
+name: Publish Existing NexOrca Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Completed NexHub plugin release workflow run ID
+        required: true
+      allow_partial:
+        description: Publish Windows and Intel macOS before Apple Silicon is available
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: nexhub-plugin-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify the completed source run
+        id: source
+        env:
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          run=$(gh api "repos/${GH_REPO}/actions/runs/${RUN_ID}")
+          workflow_id=$(gh api "repos/${GH_REPO}/actions/workflows/nexhub-plugin.yml" --jq .id)
+          jq -e --argjson id "$workflow_id" '.workflow_id == $id and .status == "completed" and .head_branch == "main" and .event == "workflow_dispatch"' <<< "$run" > /dev/null
+          jobs=$(gh api "repos/${GH_REPO}/actions/runs/${RUN_ID}/jobs?filter=latest&per_page=100")
+          jq -e '.jobs | any(.name == "build-windows" and .conclusion == "success")' <<< "$jobs" > /dev/null
+          jq -e '.jobs | any((.name | startswith("build-macos (x64,")) and .conclusion == "success")' <<< "$jobs" > /dev/null
+          commit=$(jq -r .head_sha <<< "$run")
+          app_version=$(gh api -H 'Accept: application/vnd.github.raw+json' "repos/${GH_REPO}/contents/package.json?ref=${commit}" --jq .version)
+          plugin_version=$(gh api -H 'Accept: application/vnd.github.raw+json' "repos/${GH_REPO}/contents/nexhub-plugin.lock.json?ref=${commit}" --jq .version)
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "app_version=$app_version" >> "$GITHUB_OUTPUT"
+          echo "plugin_version=$plugin_version" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run_id }}
+          pattern: nexorca-${{ steps.source.outputs.plugin_version }}-*
+          path: release-assets
+          merge-multiple: true
+      - name: Publish verified installers
+        working-directory: release-assets
+        env:
+          SOURCE_COMMIT: ${{ steps.source.outputs.commit }}
+          APP_VERSION: ${{ steps.source.outputs.app_version }}
+          PLUGIN_VERSION: ${{ steps.source.outputs.plugin_version }}
+          ALLOW_PARTIAL: ${{ inputs.allow_partial }}
+        run: bash ../config/scripts/plugins/publish-nexorca-release.sh

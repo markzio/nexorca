@@ -183,58 +183,21 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.update.outputs.commit }}
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           pattern: nexorca-${{ needs.update.outputs.version }}-*
           path: release-assets
           merge-multiple: true
       - name: Publish the complete NexOrca release
+        working-directory: release-assets
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           SOURCE_COMMIT: ${{ needs.update.outputs.commit }}
           APP_VERSION: ${{ needs.update.outputs.app_version }}
           PLUGIN_VERSION: ${{ needs.update.outputs.version }}
-        run: |
-          cd release-assets
-          assets=(
-            "NexOrca-${APP_VERSION}-x64-slim.exe"
-            "NexOrca-${APP_VERSION}-macos-arm64.dmg"
-            "NexOrca-${APP_VERSION}-macos-x64.dmg"
-          )
-          for asset in "${assets[@]}"; do
-            test -s "$asset"
-          done
-          sha256sum "${assets[@]}" > SHA256SUMS.txt
-          assets+=(SHA256SUMS.txt)
-
-          tag="nexorca-v${APP_VERSION}-nexhub-v${PLUGIN_VERSION}-${SOURCE_COMMIT:0:12}"
-          title="NexOrca ${APP_VERSION} (NexHub plugin ${PLUGIN_VERSION})"
-          notes="$(mktemp)"
-          cat > "$notes" <<EOF
-          NexOrca **${APP_VERSION}** with NexHub plugin **${PLUGIN_VERSION}**.
-
-          Source commit: \`${SOURCE_COMMIT}\`
-
-          - Windows x64: \`${assets[0]}\`
-          - macOS Apple Silicon (arm64): \`${assets[1]}\`
-          - macOS Intel (x64): \`${assets[2]}\`
-          - Verify downloads using \`SHA256SUMS.txt\`.
-
-          Signing: Windows installer is unsigned. macOS is ad-hoc signed and has not been notarized by Apple.
-          EOF
-
-          if release=$(gh release view "$tag" --json isDraft,assets); then
-            if [[ $(jq -r .isDraft <<< "$release") == false ]]; then
-              for asset in "${assets[@]}"; do
-                jq -e --arg asset "$asset" '.assets | any(.name == $asset)' <<< "$release" > /dev/null
-              done
-              echo "Release $tag already contains all expected assets."
-              exit 0
-            fi
-          else
-            gh release create "$tag" --target "$SOURCE_COMMIT" --draft --title "$title" --notes-file "$notes"
-          fi
-
-          gh release upload "$tag" "${assets[@]}" --clobber
-          gh release edit "$tag" --draft=false --latest
+        run: bash ../config/scripts/plugins/publish-nexorca-release.sh
