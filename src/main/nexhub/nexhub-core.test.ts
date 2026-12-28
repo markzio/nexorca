@@ -10,10 +10,7 @@ import { computeHeartbeatInstanceId, NexHubHeartbeatService } from './nexhub-hea
 import { NexHubExecutionHistory } from './nexhub-history'
 import { deployMcpToTarget } from './nexhub-mcp-deploy'
 import { buildModelProbeRequest, NexHubModelService } from './nexhub-model-service'
-import {
-  findRegisteredProjectOwner,
-  NexHubProjectRegistry
-} from './nexhub-project-registry'
+import { findRegisteredProjectOwner, NexHubProjectRegistry } from './nexhub-project-registry'
 import { redactSensitiveText } from './nexhub-sanitize'
 import { runNexHubSelfCheck } from './nexhub-self-check'
 import { NexHubSshService, upsertManagedSshMcpToml } from './nexhub-ssh-service'
@@ -69,7 +66,7 @@ describe('nexhub core invariants', () => {
       'my-skill/SKILL.md': Buffer.from('# My Skill\n', 'utf8'),
       'my-skill/scripts/run.js': Buffer.from('console.log(1)\n', 'utf8')
     })
-    const entries = extractSkillArchiveEntries(validZip)
+    const entries = await extractSkillArchiveEntries(validZip)
     expect(entries.map((e) => e.relativePath).sort()).toEqual(['SKILL.md', 'scripts/run.js'])
 
     const dest = join(await makeTempDir(), 'my-skill')
@@ -79,7 +76,7 @@ describe('nexhub core invariants', () => {
     const evilZip = zipSync({
       '../escape.txt': Buffer.from('bad', 'utf8')
     })
-    expect(() => extractSkillArchiveEntries(evilZip)).toThrow(/Unsafe archive entry path/)
+    await expect(extractSkillArchiveEntries(evilZip)).rejects.toThrow(/Unsafe archive entry path/)
   })
 
   it('merges MCP configs across JSON, OpenCode, Antigravity, and Codex TOML while preserving user servers', async () => {
@@ -373,7 +370,7 @@ describe('nexhub core invariants', () => {
     await history.append({
       operation: 'sync.run',
       status: 'success',
-      startedAtMs: Date.now() - 50,
+      startedAtMs: 1_700_000_000_000,
       summary: 'Uploaded 2 sessions'
     })
     const rows = await history.list(10)
@@ -396,7 +393,7 @@ describe('nexhub core invariants', () => {
         envHeartbeatIntervalSec: 900,
         sanitizeSessions: true,
         reportTokenUsage: true,
-        verifiedAt: Date.now(),
+        verifiedAt: 1_700_000_000_000,
         hasLegacyNexConfig: false,
         legacyServerUrl: null
       },
@@ -406,7 +403,7 @@ describe('nexhub core invariants', () => {
         enabled: true,
         intervalSec: 900,
         instanceId: 'abcdef1234567890',
-        lastSentAt: new Date().toISOString(),
+        lastSentAt: '2023-11-14T22:13:20.000Z',
         lastHttpStatus: 200,
         lastError: null,
         backoffUntil: null,
@@ -454,7 +451,11 @@ describe('nexhub core invariants', () => {
       join(nexHome, 'projects.json'),
       JSON.stringify([
         { slug: 'nexhub', path: regRoot, display_name: 'nexhub' },
-        { slug: 'uncproj', path: '\\\\192.0.2.10\\dev\\example-workspace\\nexhub', display_name: 'uncproj' }
+        {
+          slug: 'uncproj',
+          path: '\\\\192.0.2.10\\dev\\example-workspace\\nexhub',
+          display_name: 'uncproj'
+        }
       ]),
       'utf8'
     )

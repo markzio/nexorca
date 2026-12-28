@@ -6,6 +6,17 @@ name: NexHub plugin release
 on:
   repository_dispatch:
     types: [nexhub-plugin-release]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Released plugin version (without v)
+        required: true
+      commit:
+        description: Plugin release commit SHA
+        required: true
+      sha256:
+        description: Plugin release archive SHA-256
+        required: true
 
 permissions:
   contents: write
@@ -24,17 +35,22 @@ jobs:
     timeout-minutes: 15
     outputs:
       version: ${{ steps.pin.outputs.version }}
+      commit: ${{ steps.commit.outputs.commit }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
         with:
-          node-version: 22
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: ./.github/actions/setup-pnpm
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
       - name: Install what the update script needs
-        run: npm install --no-save --no-audit --no-fund fflate@0.8.4
+        run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Take the released plugin
         id: pin
         env:
-          PAYLOAD: ${{ toJSON(github.event.client_payload) }}
+          PAYLOAD: ${{ toJSON(github.event.client_payload || inputs) }}
         run: |
           read -r VERSION COMMIT SHA256 < <(node -e '
             const payload = JSON.parse(process.env.PAYLOAD)
@@ -44,36 +60,46 @@ jobs:
           node config/scripts/plugins/update-nexhub-plugin.mjs \
             --version="$VERSION" --commit="$COMMIT" --sha256="$SHA256"
       - name: Commit the pin
+        id: commit
+        env:
+          PLUGIN_VERSION: ${{ steps.pin.outputs.version }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add nexhub-plugin.lock.json \
+          git -c core.fileMode=false add nexhub-plugin.lock.json \
             resources/plugins/launch/bundled-plugins.json \
             resources/plugins/launch/markzio.nexhub
-          git commit -m "chore(nexhub): bundle NexHub plugin ${{ steps.pin.outputs.version }}"
-          git push origin HEAD:${{ github.event.repository.default_branch }}
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(nexhub): bundle NexHub plugin $PLUGIN_VERSION"
+            git push origin "HEAD:$DEFAULT_BRANCH"
+          fi
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   build:
     needs: update
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.repository.default_branch }}
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+          ref: ${{ needs.update.outputs.commit }}
+      - uses: ./.github/actions/setup-pnpm
+      - uses: actions/setup-node@v6
         with:
-          node-version: 22
-          cache: pnpm
+          node-version-file: package.json
+          package-manager-cache: false
       - run: pnpm install --frozen-lockfile
       - name: The bundled plugin is the released version the lock names
         run: node config/scripts/plugins/verify-nexhub-plugin.mjs
       - name: Build the application
+        shell: bash
         env:
           JOBS: max
           NODE_OPTIONS: --max-old-space-size=4096
-        run: pnpm build:electron-vite
+        run: |
+          pnpm build:cli
+          pnpm build:electron-vite
       - name: Package the Windows x64 installer
         env:
           JOBS: max

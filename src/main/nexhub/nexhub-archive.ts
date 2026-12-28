@@ -1,11 +1,14 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
-import { gunzipSync } from 'node:zlib'
-import { unzipSync } from 'fflate'
+import { promisify } from 'node:util'
+import { gunzip } from 'node:zlib'
+import { unzip } from 'fflate'
 
 const MAX_ARCHIVE_FILES = 2_000
 const MAX_ARCHIVE_UNCOMPRESSED_BYTES = 100 * 1024 * 1024
+const unzipArchive = promisify(unzip)
+const gunzipArchive = promisify(gunzip)
 
 export type ExtractedArchiveEntry = {
   readonly relativePath: string
@@ -201,8 +204,8 @@ function extractTarBuffer(tarBytes: Uint8Array): ExtractedArchiveEntry[] {
   return stripSingleRootDirectory(entries)
 }
 
-function extractZipBuffer(zipBytes: Uint8Array): ExtractedArchiveEntry[] {
-  const unpacked = unzipSync(zipBytes)
+async function extractZipBuffer(zipBytes: Uint8Array): Promise<ExtractedArchiveEntry[]> {
+  const unpacked = await unzipArchive(zipBytes)
   const entries: ExtractedArchiveEntry[] = []
   let totalBytes = 0
   for (const [rawName, content] of Object.entries(unpacked)) {
@@ -226,10 +229,10 @@ export function sha256Hex(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex')
 }
 
-export function extractSkillArchiveEntries(
+export async function extractSkillArchiveEntries(
   bytes: Uint8Array,
   options?: { readonly fallbackFileName?: string; readonly expectedSha256?: string }
-): ExtractedArchiveEntry[] {
+): Promise<ExtractedArchiveEntry[]> {
   if (options?.expectedSha256) {
     const actual = sha256Hex(bytes)
     if (actual.toLowerCase() !== options.expectedSha256.trim().toLowerCase()) {
@@ -240,7 +243,7 @@ export function extractSkillArchiveEntries(
     return extractZipBuffer(bytes)
   }
   if (isGzipBytes(bytes)) {
-    const inflated = gunzipSync(bytes)
+    const inflated = await gunzipArchive(bytes)
     if (isTarHeader(inflated)) {
       return extractTarBuffer(inflated)
     }

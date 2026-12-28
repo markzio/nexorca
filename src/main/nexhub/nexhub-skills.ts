@@ -96,7 +96,7 @@ export class NexHubSkills {
       item.source === 'custom'
         ? await this.catalog.downloadCustomSkill(item.id)
         : await this.catalog.downloadOfficialSkill(item.id)
-    const entries = extractSkillArchiveEntries(payload.bytes, {
+    const entries = await extractSkillArchiveEntries(payload.bytes, {
       fallbackFileName: payload.fileName,
       expectedSha256: item.sha256
     })
@@ -196,7 +196,7 @@ export class NexHubSkills {
                 input.kind === 'rules'
                   ? await this.catalog.downloadOfficialRule(platform, item.id)
                   : await this.catalog.downloadOfficialAgent(platform, item.id)
-              const entries = extractSkillArchiveEntries(payload.bytes, {
+              const entries = await extractSkillArchiveEntries(payload.bytes, {
                 fallbackFileName: item.fileName || payload.fileName
               })
               for (const target of platformTargets) {

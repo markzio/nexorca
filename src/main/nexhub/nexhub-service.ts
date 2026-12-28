@@ -4,7 +4,7 @@ import type {
   NexHubPreloadApi,
   NexHubStatus
 } from '../../shared/nexhub/nexhub-types'
-import { scanAiVaultSessions } from '../ai-vault/session-scanner'
+import { listAiVaultSessions } from '../ai-vault/listing/cached-session-list'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import { mainProcessState } from '../startup/main-process-state'
 import { NexHubCatalog } from './nexhub-catalog'
@@ -55,7 +55,7 @@ export function createNexHubService(options?: {
     }))
   }
   const scanSessionsFn = async () => {
-    const res = await scanAiVaultSessions({ limit: 200 })
+    const res = await listAiVaultSessions({ limit: 200, force: true })
     return res.sessions
   }
 
@@ -194,10 +194,7 @@ export function createNexHubService(options?: {
       if (input.autoSyncIntervalSec !== undefined) {
         await syncService.rescheduleIfRunning()
       }
-      if (
-        input.envHeartbeatEnabled !== undefined ||
-        input.envHeartbeatIntervalSec !== undefined
-      ) {
+      if (input.envHeartbeatEnabled !== undefined || input.envHeartbeatIntervalSec !== undefined) {
         await heartbeat.reschedule()
       }
       return updated
