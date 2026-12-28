@@ -18,7 +18,13 @@ fi
 
 tag="nexorca-v${APP_VERSION}-nexhub-v${PLUGIN_VERSION}-${SOURCE_COMMIT:0:12}"
 title="NexOrca ${APP_VERSION} (NexHub plugin ${PLUGIN_VERSION})"
-release=$(gh api --paginate "repos/${GH_REPO}/releases?per_page=100" | jq -c --arg tag "$tag" '.[] | select(.tag_name == $tag)')
+release=''
+if view=$(gh release view "$tag" --json isDraft,assets 2>/dev/null); then
+  release=$(jq -c '{draft: .isDraft, assets}' <<< "$view")
+  if [[ $(jq -r .draft <<< "$release") == false ]]; then
+    release=$(gh api "repos/${GH_REPO}/releases/tags/${tag}")
+  fi
+fi
 
 # Published installers are immutable. A later recovery run may add a missing architecture.
 if [[ -n "$release" ]] && [[ $(jq -r .draft <<< "$release") == false ]]; then
