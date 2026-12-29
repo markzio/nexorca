@@ -81,10 +81,23 @@ jobs:
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "app_version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
 
-  build-windows:
+  orcad-template:
     needs: update
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/qualified-orcad-template.yml
+    with:
+      ref: ${{ needs.update.outputs.commit }}
+
+  build-windows:
+    needs: [update, orcad-template]
     runs-on: windows-latest
     timeout-minutes: 120
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      NODE_OPTIONS: --max-old-space-size=4096
+      ORCA_REQUIRE_ORCAD_TEMPLATE: '1'
     steps:
       - uses: actions/checkout@v6
         with:
@@ -96,21 +109,24 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/install-mobile-dependencies
       - name: The bundled plugin is the released version the lock names
         run: node config/scripts/plugins/verify-nexhub-plugin.mjs
-      - name: Build the application
+      - name: Build the application and native helpers
         shell: bash
         env:
           JOBS: max
-          NODE_OPTIONS: --max-old-space-size=4096
-        run: |
-          pnpm build:cli
-          pnpm build:electron-vite
+        run: pnpm build:release
+      - name: Download the qualified remote deployment template
+        uses: actions/download-artifact@v8
+        with:
+          name: orcad-template
+          path: out/orcad-template
       - name: Package the Windows x64 installer
-        env:
-          JOBS: max
-          NODE_OPTIONS: --max-old-space-size=4096
-        run: node config/scripts/build-nexcode-win-slim.cjs
+        shell: bash
+        run: |
+          pnpm run ensure:electron-runtime
+          pnpm exec electron-builder --config config/electron-builder.nexorca-win.cjs --win nsis --x64 --publish never
       - name: Verify packaged NexHub plugin
         run: node config/scripts/plugins/verify-nexhub-plugin.mjs dist-nexorca-win/win-unpacked/resources/plugins/launch
       - name: Keep the installer
@@ -121,7 +137,7 @@ jobs:
           if-no-files-found: error
 
   build-macos:
-    needs: update
+    needs: [update, orcad-template]
     strategy:
       fail-fast: false
       matrix:
@@ -136,6 +152,7 @@ jobs:
       ORCA_BACKGROUND_LAUNCH: '1'
       NODE_OPTIONS: --max-old-space-size=4096
       CSC_NAME: '-'
+      ORCA_REQUIRE_ORCAD_TEMPLATE: '1'
     steps:
       - uses: actions/checkout@v6
         with:
@@ -154,6 +171,11 @@ jobs:
           pnpm verify:macos-entitlements
       - name: Build the application and native helpers
         run: pnpm build:release
+      - name: Download the qualified remote deployment template
+        uses: actions/download-artifact@v8
+        with:
+          name: orcad-template
+          path: out/orcad-template
       - name: Package the macOS installer
         env:
           ORCA_BUILD_COMMIT: ${{ needs.update.outputs.commit }}

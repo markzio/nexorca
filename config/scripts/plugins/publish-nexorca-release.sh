@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+windows_asset="NexOrca-${APP_VERSION}-windows-x64.exe"
+if [[ ! -s "$windows_asset" ]]; then
+  # Keep recovery of previously built legacy installers possible.
+  windows_asset="NexOrca-${APP_VERSION}-x64-slim.exe"
+fi
 assets=(
-  "NexOrca-${APP_VERSION}-x64-slim.exe"
+  "$windows_asset"
   "NexOrca-${APP_VERSION}-macos-x64.dmg"
 )
 arm_asset="NexOrca-${APP_VERSION}-macos-arm64.dmg"
