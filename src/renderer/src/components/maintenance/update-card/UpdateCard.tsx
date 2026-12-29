@@ -143,6 +143,10 @@ export function UpdateCard(): React.JSX.Element | null {
   }
 
   const handleUpdate = (): void => {
+    if (status.manualInstall) {
+      void window.api.updater.download()
+      return
+    }
     hasStartedDownload.current = true
     if (!reassuranceSeen) {
       markReassuranceSeen()
@@ -273,6 +277,7 @@ export function UpdateCard(): React.JSX.Element | null {
       : 'animate-update-card-enter'
   const showReassurance =
     !reassuranceSeen &&
+    !status.manualInstall &&
     ((status.state === 'available' && !status.externallyManaged) || status.state === 'downloading')
   return (
     <div ref={cardRootRef} className="flex flex-col gap-3">

@@ -23,8 +23,13 @@ import { appStoreActions } from '@/store/actions'
 
 export function AutomaticUpdatesSetting({
   appVersion = null,
-  forceVisible = false
-}: { appVersion?: string | null; forceVisible?: boolean } = {}): React.JSX.Element {
+  forceVisible = false,
+  manualInstall = false
+}: {
+  appVersion?: string | null
+  forceVisible?: boolean
+  manualInstall?: boolean
+} = {}): React.JSX.Element {
   const t = useTranslate()
   const mode = useAppStoreKey('settings', (settings) => resolveAutomaticUpdateMode(settings))
   const teamPolicy = useAppStoreKey(
@@ -37,9 +42,19 @@ export function AutomaticUpdatesSetting({
   const descriptionId = useId()
   const [saving, setSaving] = useState(false)
   const { title, description } = getAutomaticUpdatesSettingCopy(t)
+  const settingDescription = manualInstall
+    ? t(
+        'nexorca.updates.behavior',
+        'Automatically check NexOrca releases and notify you when an installer is available.'
+      )
+    : description
 
   const { teamDisabled, teamForced, teamMinimumRequired, effectiveMode } =
-    resolveAutomaticUpdatesSettingState(mode, teamPolicy, appVersion)
+    resolveAutomaticUpdatesSettingState(
+      manualInstall && mode === 'auto' ? 'notify' : mode,
+      teamPolicy,
+      appVersion
+    )
 
   function selectMode(next: AutomaticUpdateMode): void {
     if (next === effectiveMode || (next === 'off' && teamMinimumRequired)) {
@@ -59,7 +74,7 @@ export function AutomaticUpdatesSetting({
   return (
     <SearchableSetting
       title={title}
-      description={description}
+      description={settingDescription}
       keywords={getAutomaticUpdatesSearchEntry().keywords}
       forceVisible={forceVisible}
     >
@@ -102,7 +117,9 @@ export function AutomaticUpdatesSetting({
                     ariaLabelledBy={labelId}
                     ariaDescribedBy={descriptionId}
                     size="sm"
-                    options={AUTOMATIC_UPDATE_MODES.map((option) => ({
+                    options={AUTOMATIC_UPDATE_MODES.filter(
+                      (option) => !manualInstall || option !== 'auto'
+                    ).map((option) => ({
                       value: option,
                       label: getAutomaticUpdateModeLabel(option, t),
                       disabled:

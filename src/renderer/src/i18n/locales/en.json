@@ -1,4 +1,14 @@
 {
+  "nexorca": {
+    "updates": {
+      "label": "NexOrca update",
+      "currentVersion": "NexOrca {{version}}",
+      "available": "NexOrca {{version}} is available.",
+      "manualInstall": "Download the installer, then open it to complete the update.",
+      "download": "Download installer",
+      "behavior": "Automatically check NexOrca releases and notify you when an installer is available."
+    }
+  },
   "queueBatch": {
     "changed": "The queue changed. Check the latest messages and try again.",
     "stopping": "Wait for the agent to stop before sending the queue.",

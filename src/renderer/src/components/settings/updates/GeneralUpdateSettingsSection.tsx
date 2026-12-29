@@ -151,10 +151,17 @@ export function GeneralUpdateSettingsSection({
           'auto.components.settings.GeneralUpdateSettingsSection.6d27bd46e3',
           'Check for updates'
         )}
-        description={t(
-          'auto.components.settings.GeneralUpdateSettingsSection.ceb579abaf',
-          'Check for app updates and install a newer Orca version.'
-        )}
+        description={
+          updateStatus.manualInstall
+            ? t(
+                'nexorca.updates.behavior',
+                'Automatically check NexOrca releases and notify you when an installer is available.'
+              )
+            : t(
+                'auto.components.settings.GeneralUpdateSettingsSection.ceb579abaf',
+                'Check for app updates and install a newer Orca version.'
+              )
+        }
         keywords={getCheckForUpdatesSearchEntry().keywords}
         forceVisible={showAllRows}
       >
@@ -168,10 +175,14 @@ export function GeneralUpdateSettingsSection({
         />
       </SearchableSetting>
       {isWebClientLocation() ? null : (
-        <AutomaticUpdatesSetting appVersion={appVersion} forceVisible={showAllRows} />
+        <AutomaticUpdatesSetting
+          appVersion={appVersion}
+          forceVisible={showAllRows}
+          manualInstall={updateStatus.manualInstall}
+        />
       )}
       {showUpdateDelay ? <UpdateDelaySetting forceVisible={showAllRows} /> : null}
-      {channelSwitcherRevealed ? <ReleaseChannelSection /> : null}
+      {channelSwitcherRevealed && !updateStatus.manualInstall ? <ReleaseChannelSection /> : null}
       <GeneralRemoteServerUpdates forceVisible={showAllRows} />
     </SettingsGroup>
   )

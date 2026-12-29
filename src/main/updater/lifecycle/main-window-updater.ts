@@ -14,6 +14,7 @@ import {
 } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import { getOrcaProfileDirectory } from '../../orca-profiles/profile-storage-paths'
 import { loadUpdaterService } from '../updater-service-slot'
+import { usesNexOrcaReleases } from '../nexorca-identity'
 import { memoizeSuccessfulLoad } from '../../../shared/concurrency/memoize-successful-load'
 import type { PreQuitCleanupFailureMode, UpdateInstallMode } from './updater-state'
 import type { UpdaterSetupOptions } from './updater-setup'
@@ -97,20 +98,22 @@ function buildUpdaterSetupOptions(
     getTeamUpdatePolicy: () =>
       policy.applyEmergencyUpdateFloor(
         getActiveTeamCapabilities()?.teamPolicy,
-        policy.getEmergencyUpdateFloor(),
+        usesNexOrcaReleases() ? null : policy.getEmergencyUpdateFloor(),
         app.getVersion()
       ),
     onTeamUpdatePolicyChanged: (listener) => {
-      const syncEmergencyFloor = policy.watchEmergencyUpdateFloor(listener)
+      const syncEmergencyFloor = usesNexOrcaReleases()
+        ? undefined
+        : policy.watchEmergencyUpdateFloor(listener)
       const syncPolicies = (): void => {
-        syncEmergencyFloor(getActiveTeamCapabilities() !== undefined)
+        syncEmergencyFloor?.(getActiveTeamCapabilities() !== undefined)
         listener()
       }
       const unsubscribe = onTeamCapabilitiesInvalidated(syncPolicies)
       syncPolicies()
       app.once('will-quit', () => {
         unsubscribe()
-        syncEmergencyFloor(false)
+        syncEmergencyFloor?.(false)
       })
     },
     teamRestart: {

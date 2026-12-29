@@ -11,7 +11,10 @@ import {
 } from '@/app-shell/updates/update-check-click-options'
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
 import { cn } from '@/lib/class-names'
-import { getReleaseNotesUrlForVersion } from '../../../../../shared/updater/release-channel'
+import {
+  getReleaseNotesUrlForVersion,
+  NEXORCA_RELEASES_URL
+} from '../../../../../shared/updater/release-channel'
 import type { UpdateStatus } from '../../../../../shared/updater/update-status-types'
 import { formatUpdateDelayDate } from './update-delay-copy'
 import type { UpdateStatusLine, UpdateStatusRowModel } from './update-status-row-model'
@@ -108,7 +111,9 @@ function lineCopy(line: UpdateStatusLine, t: Translate, intlLocale: string): Lin
 
 function releaseNotesUrl(status: UpdateStatus, version: string): string {
   const url = 'releaseUrl' in status ? status.releaseUrl : undefined
-  return url ?? getReleaseNotesUrlForVersion(version)
+  return (
+    url ?? (status.manualInstall ? NEXORCA_RELEASES_URL : getReleaseNotesUrlForVersion(version))
+  )
 }
 
 /** Dev builds carry a long build suffix; the semver must stay whole, so only the suffix truncates. */
@@ -161,7 +166,13 @@ export function UpdateStatusRow({
           )}
         >
           <span className="shrink-0">
-            {t('settings.general.about.version', 'Orca {{version}}', { version: version.semver })}
+            {status.manualInstall
+              ? t('nexorca.updates.currentVersion', 'NexOrca {{version}}', {
+                  version: version.semver
+                })
+              : t('settings.general.about.version', 'Orca {{version}}', {
+                  version: version.semver
+                })}
           </span>
           {version.suffix ? <span className="min-w-0 truncate">{version.suffix}</span> : null}
         </div>
@@ -259,19 +270,30 @@ export function UpdateStatusRow({
                       aria-label={t('settings.about.action.checkForUpdates', 'Check for updates')}
                       disabled={model.secondaryCheck.disabled}
                       // Modifier clicks pick a one-off release track, not a saved setting.
-                      onClick={(event) => runUpdateCheck(getUpdateCheckClickOptions(event))}
+                      onClick={(event) =>
+                        runUpdateCheck(
+                          status.manualInstall ? {} : getUpdateCheckClickOptions(event)
+                        )
+                      }
                     >
                       <RefreshCw />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent side="top" sideOffset={4} className="max-w-xs">
                     {t('settings.about.action.checkForUpdates', 'Check for updates')}
-                    <span className="block text-muted-foreground">{getUpdateCheckHint()}</span>
+                    {status.manualInstall ? null : (
+                      <span className="block text-muted-foreground">{getUpdateCheckHint()}</span>
+                    )}
                   </TooltipContent>
                 </Tooltip>
               </span>
             ) : null}
-            <UpdateStatusAction model={model} onDownload={onDownload} onRestart={onRestart} />
+            <UpdateStatusAction
+              model={model}
+              onDownload={onDownload}
+              onRestart={onRestart}
+              manualInstall={status.manualInstall}
+            />
           </div>
         ) : null}
       </div>
@@ -293,11 +315,13 @@ export function UpdateStatusRow({
 function UpdateStatusAction({
   model,
   onDownload,
-  onRestart
+  onRestart,
+  manualInstall
 }: {
   model: UpdateStatusRowModel
   onDownload: () => void
   onRestart: () => void
+  manualInstall?: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
   const { kind, busy, disabled } = model.action
@@ -316,9 +340,11 @@ function UpdateStatusAction({
           size="sm"
           disabled={disabled}
           // A disabled Check (a stuck macOS staging) can't take modifier clicks, so it drops the hint.
-          title={disabled ? undefined : getUpdateCheckHint()}
+          title={disabled || manualInstall ? undefined : getUpdateCheckHint()}
           // Modifier clicks pick a one-off release track, not a saved setting.
-          onClick={(event) => runUpdateCheck(getUpdateCheckClickOptions(event))}
+          onClick={(event) =>
+            runUpdateCheck(manualInstall ? {} : getUpdateCheckClickOptions(event))
+          }
         >
           <span className="relative inline-grid place-items-center">
             <span className={busy ? 'opacity-0' : undefined}>
@@ -367,7 +393,9 @@ function UpdateStatusAction({
     case 'download':
       return (
         <Button type="button" size="sm" onClick={onDownload}>
-          {t('settings.about.action.update', 'Update')}
+          {manualInstall
+            ? t('nexorca.updates.download', 'Download installer')
+            : t('settings.about.action.update', 'Update')}
         </Button>
       )
     case 'restart':

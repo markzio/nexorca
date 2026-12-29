@@ -117,13 +117,15 @@ export function UpdateAvailableSimpleContent({
   releaseUrl,
   onUpdate,
   onClose,
-  externallyManaged = false
+  externallyManaged = false,
+  manualInstall = false
 }: {
   version: string
   releaseUrl?: string
   onUpdate: () => void
   onClose: () => void
   externallyManaged?: boolean
+  manualInstall?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   // The one-time tip carries the continuity note until seen; don't repeat it here.
@@ -138,11 +140,20 @@ export function UpdateAvailableSimpleContent({
         {t('auto.components.UpdateCard.9abc59f814', 'Update Available')}
       </h3>
       <p className="text-sm text-muted-foreground">
-        {t('auto.components.UpdateCard.05ad78a6d1', 'Orca v{{value0}} is ready.', {
-          value0: version
-        })}
+        {manualInstall
+          ? t('nexorca.updates.available', 'NexOrca {{version}} is available.', { version })
+          : t('auto.components.UpdateCard.05ad78a6d1', 'Orca v{{value0}} is ready.', {
+              value0: version
+            })}
       </p>
-      {externallyManaged ? (
+      {manualInstall ? (
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {t(
+            'nexorca.updates.manualInstall',
+            'Download the installer, then open it to complete the update.'
+          )}
+        </p>
+      ) : externallyManaged ? (
         <ExternallyManagedNote />
       ) : (
         reassuranceSeen && (
@@ -170,7 +181,9 @@ export function UpdateAvailableSimpleContent({
           onClick={onUpdate}
           className="mt-0.5 w-full cursor-pointer"
         >
-          {t('auto.components.UpdateCard.ec8fe71cfc', 'Update')}
+          {manualInstall
+            ? t('nexorca.updates.download', 'Download installer')
+            : t('auto.components.UpdateCard.ec8fe71cfc', 'Update')}
         </Button>
       )}
     </div>

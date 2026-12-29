@@ -27,7 +27,8 @@ import { createUpdaterDiagnosticLogger } from '../linux-package/linux-package-in
 import { registerAutoUpdaterHandlers } from '../updater-events'
 import { getServeUpdateHandoffFailure } from '../serve-update-handoff'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
-import { UpdaterDownloadInstall } from './updater-download-install'
+import { UpdaterNexOrca } from './updater-nexorca'
+import { usesNexOrcaReleases } from '../nexorca-identity'
 import type { TeamRestartOptions } from './updater-required-restart'
 import { sameTeamUpdateRestartScope } from './team-update-restart-record'
 import { configureMacShipItScheduling } from '../mac-install/macos-shipit-scheduling'
@@ -60,7 +61,7 @@ export type UpdaterSetupOptions = {
   onBeforeQuitFailure?: PreQuitCleanupFailureMode
 }
 
-export class UpdaterSetup extends UpdaterDownloadInstall {
+export class UpdaterSetup extends UpdaterNexOrca {
   checkForUpdates(): void {
     this.checkForUpdatesInBackground()
   }
@@ -71,25 +72,6 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
 
   downloadUpdate(automatic = false): void {
     super.downloadUpdate(automatic)
-  }
-
-  applyAutomaticUpdatesSetting(): void {
-    if (!this.areBackgroundUpdateChecksEnabled()) {
-      this.clearAutomaticUpdateTimers()
-      this.cancelInFlightBackgroundUpdateCheck()
-      return
-    }
-    if (this.autoUpdaterInitialized) {
-      this.armAutomaticUpdateSchedules()
-    }
-    if (!this.isAutomaticDownloadAndInstallEnabled()) {
-      return
-    }
-    if (this.currentStatus.state === 'downloaded' && !this.currentStatus.installing) {
-      this.publishDownloadStatus(this.currentStatus)
-    } else {
-      this.downloadAvailableUpdateAutomatically()
-    }
   }
 
   override quitAndInstall(
@@ -197,6 +179,19 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     }
 
     if (!app.isPackaged) {
+      return
+    }
+
+    if (usesNexOrcaReleases()) {
+      this.startNexOrcaUpdates()
+      let previousPolicy = this.getTeamUpdatePolicy?.()
+      opts?.onTeamUpdatePolicyChanged?.(() => {
+        const next = this.getTeamUpdatePolicy?.()
+        if (!sameTeamUpdatePolicy(previousPolicy, next)) {
+          previousPolicy = next
+          this.onNexOrcaTeamPolicyChanged()
+        }
+      })
       return
     }
 

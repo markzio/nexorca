@@ -1,4 +1,14 @@
 {
+  "nexorca": {
+    "updates": {
+      "label": "NexOrca の更新",
+      "currentVersion": "NexOrca {{version}}",
+      "available": "NexOrca {{version}} が利用可能です。",
+      "manualInstall": "インストーラーをダウンロードし、開いて更新を完了してください。",
+      "download": "インストーラーをダウンロード",
+      "behavior": "NexOrca のリリースを自動的に確認し、更新がある場合はダウンロードを案内します。"
+    }
+  },
   "agentLaunch": {
     "connectSsh": "このワークスペースのSSHホストに接続してから、もう一度お試しください。",
     "sshUnavailable": "この SSH ホストではターミナル起動を利用できません。ワークスペースでターミナルを開き、そこで Agent を起動してください。",

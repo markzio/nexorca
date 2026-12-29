@@ -1,4 +1,14 @@
 {
+  "nexorca": {
+    "updates": {
+      "label": "NexOrca-Update",
+      "currentVersion": "NexOrca {{version}}",
+      "available": "NexOrca {{version}} ist verfügbar.",
+      "manualInstall": "Lade das Installationsprogramm herunter und öffne es, um das Update abzuschließen.",
+      "download": "Installer herunterladen",
+      "behavior": "Automatisch nach NexOrca-Versionen suchen und verfügbare Updates zum Download anbieten."
+    }
+  },
   "agentLaunch": {
     "connectSsh": "Verbinde dich mit dem SSH-Host dieses Arbeitsbereichs und versuche es erneut.",
     "sshUnavailable": "Der Terminalstart ist auf diesem SSH-Host nicht verfügbar. Öffne ein Terminal im Arbeitsbereich und starte den Agenten dort.",

@@ -39,10 +39,11 @@ export async function initializeMainProcessReady(
     if (process.platform === 'win32' && !state.isServeMode) {
       try {
         const { app } = await import('electron')
+        const { usesNexOrcaReleases } = await import('../updater/nexorca-identity')
         const { isWindowsBridgeOneHopEnabled, readPreBridgeUpdateOrigin } =
           await import('../updater/windows-bridge-onehop/config')
         const originVersion =
-          app.isPackaged && isWindowsBridgeOneHopEnabled()
+          app.isPackaged && !usesNexOrcaReleases() && isWindowsBridgeOneHopEnabled()
             ? await readPreBridgeUpdateOrigin(process.resourcesPath)
             : null
         if (originVersion) {

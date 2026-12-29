@@ -82,7 +82,9 @@ export function deriveSidebarUpdatePillView(st: PillState, o: PillOpts = {}) {
         : t('sidebarPill.prep', 'Preparing…')
   } else if (appKind === 'fail') {
     phase = 'failed'
-    label = t('sidebarPill.orcaFail', 'Orca failed')
+    label = s.manualInstall
+      ? t('nexorca.updates.label', 'NexOrca update')
+      : t('sidebarPill.orcaFail', 'Orca failed')
     ak = 'retry'
   } else {
     phase = 'offer'
@@ -94,14 +96,18 @@ export function deriveSidebarUpdatePillView(st: PillState, o: PillOpts = {}) {
       label =
         appKind === 'wait'
           ? t('updates.installBlock.waitingLabel', 'Update waiting')
-          : t('sidebarPill.avail', 'Orca update')
+          : s.manualInstall
+            ? t('nexorca.updates.label', 'NexOrca update')
+            : t('sidebarPill.avail', 'Orca update')
       ak = appKind === 'avail' ? 'update' : null
     }
   }
 
   const actLabel =
     ak === 'update'
-      ? t('agentCliUpdate.update', 'Update')
+      ? s.manualInstall
+        ? t('nexorca.updates.download', 'Download installer')
+        : t('agentCliUpdate.update', 'Update')
       : ak === 'restart'
         ? t('sidebarPill.restart', 'Restart')
         : t('common.retry', 'Retry')

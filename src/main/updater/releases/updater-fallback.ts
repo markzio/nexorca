@@ -25,6 +25,7 @@ export const isValidVersion = isValidAppVersion
 export function statusesEqual(left: UpdateStatus, right: UpdateStatus): boolean {
   if (
     left.source !== right.source ||
+    left.manualInstall !== right.manualInstall ||
     left.automaticDownload !== right.automaticDownload ||
     left.installOnQuit !== right.installOnQuit ||
     left.requiredByTeam !== right.requiredByTeam ||

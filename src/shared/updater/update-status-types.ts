@@ -140,6 +140,7 @@ export type UpdateStatus = (
     }
 ) & {
   source?: UpdateSource
+  manualInstall?: boolean
   automaticDownload?: boolean
   requiredByTeam?: boolean
   /** Emergency requirements share the managed restart flow. */

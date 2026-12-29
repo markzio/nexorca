@@ -1,4 +1,14 @@
 {
+  "nexorca": {
+    "updates": {
+      "label": "NexOrca güncellemesi",
+      "currentVersion": "NexOrca {{version}}",
+      "available": "NexOrca {{version}} kullanıma hazır.",
+      "manualInstall": "Güncellemeyi tamamlamak için yükleyiciyi indirip açın.",
+      "download": "Yükleyiciyi indir",
+      "behavior": "NexOrca sürümlerini otomatik kontrol et ve güncelleme varsa yükleyici indirmeyi öner."
+    }
+  },
   "agentLaunch": {
     "connectSsh": "Bu çalışma alanının SSH ana bilgisayarına bağlanıp tekrar deneyin.",
     "sshUnavailable": "Bu SSH ana bilgisayarında aracıyı terminalde başlatma seçeneği kullanılamıyor. Çalışma alanında bir terminal açıp aracıyı orada başlatın.",

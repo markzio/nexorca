@@ -6,7 +6,10 @@ import {
   isWindowsSignatureCheckUnavailableFailure,
   isWindowsSignatureMismatchFailure
 } from '../../../../../shared/updater/updater-windows-signature-check'
-import { getReleaseNotesUrlForVersion } from '../../../../../shared/updater/release-channel'
+import {
+  getReleaseNotesUrlForVersion,
+  NEXORCA_RELEASES_URL
+} from '../../../../../shared/updater/release-channel'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { updaterMessageText } from '@/app-shell/updates/updater-message-copy'
@@ -83,6 +86,18 @@ export function buildUpdateCardErrorModel(
           }
         }
       : null
+  }
+  if (status.manualInstall) {
+    return {
+      title: t('auto.components.UpdateCard.updateCheckFailed', 'Update Check Failed'),
+      summary: t('auto.components.UpdateCard.checkFailed', 'Could not check for updates.'),
+      detail: updaterMessageText(status),
+      releaseUrl: NEXORCA_RELEASES_URL,
+      primaryAction: {
+        label: t('auto.components.UpdateCard.6b0085010d', 'Re-check'),
+        onClick: onRecheck
+      }
+    }
   }
   // Raw checks below match the host's English; display text translates known codes.
   const message = updaterMessageText(status)
